@@ -1,6 +1,9 @@
 #include "language_internal.h"
 
+#include "formant/language_data.h"
+
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <cmath>
 #include <cstdint>
@@ -432,60 +435,77 @@ std::string spanishWordIpa(const std::vector<uint32_t> &word) {
 
 std::vector<Phoneme> spanishPhonemes(std::string_view text);
 
-// Castilian cardinal words for 0-99, spelled as UTF-8 so they can be fed back
-// through the same front end. Ones and tens are plain table entries; the
-// veinti- and dieci- compounds are listed in full rather than composed.
-std::string_view spanishCardinalUnder100(unsigned value) {
-    static const std::string_view words[100] = {
-        "cero", "uno", "dos", "tres", "cuatro", "cinco", "seis", "siete",
-        "ocho", "nueve", "diez", "once", "doce", "trece", "catorce", "quince",
-        "dieciséis", "diecisiete", "dieciocho", "diecinueve", "veinte",
-        "veintiuno", "veintidós", "veintitrés", "veinticuatro", "veinticinco",
-        "veintiséis", "veintisiete", "veintiocho", "veintinueve", "treinta",
-        "treinta y uno", "treinta y dos", "treinta y tres", "treinta y cuatro",
-        "treinta y cinco", "treinta y seis", "treinta y siete", "treinta y ocho",
-        "treinta y nueve", "cuarenta", "cuarenta y uno", "cuarenta y dos",
-        "cuarenta y tres", "cuarenta y cuatro", "cuarenta y cinco",
-        "cuarenta y seis", "cuarenta y siete", "cuarenta y ocho",
-        "cuarenta y nueve", "cincuenta", "cincuenta y uno", "cincuenta y dos",
-        "cincuenta y tres", "cincuenta y cuatro", "cincuenta y cinco",
-        "cincuenta y seis", "cincuenta y siete", "cincuenta y ocho",
-        "cincuenta y nueve", "sesenta", "sesenta y uno", "sesenta y dos",
-        "sesenta y tres", "sesenta y cuatro", "sesenta y cinco", "sesenta y seis",
-        "sesenta y siete", "sesenta y ocho", "sesenta y nueve", "setenta",
-        "setenta y uno", "setenta y dos", "setenta y tres", "setenta y cuatro",
-        "setenta y cinco", "setenta y seis", "setenta y siete", "setenta y ocho",
-        "setenta y nueve", "ochenta", "ochenta y uno", "ochenta y dos",
-        "ochenta y tres", "ochenta y cuatro", "ochenta y cinco", "ochenta y seis",
-        "ochenta y siete", "ochenta y ocho", "ochenta y nueve", "noventa",
-        "noventa y uno", "noventa y dos", "noventa y tres", "noventa y cuatro",
-        "noventa y cinco", "noventa y seis", "noventa y siete", "noventa y ocho",
-        "noventa y nueve",
-    };
-    return words[value];
+// Spanish number words come from data/language/spanish_numbers.txt, embedded
+// at configure time. The table is parsed once into an immutable value.
+struct SpanishNumberTable {
+    std::array<std::string, 100> cardinal;
+    std::array<std::string, 10> hundreds; // index 1 holds the "ciento" prefix
+    std::string hundredExact;             // 100 -> cien
+    std::array<std::string, 11> ordinalMasculine;
+    std::array<std::string, 11> ordinalFeminine;
+};
+
+const SpanishNumberTable &spanishNumberTable() {
+    static const SpanishNumberTable table = [] {
+        SpanishNumberTable parsed;
+        std::istringstream lines{std::string(detail::kBuiltinSpanishNumberData)};
+        std::string line;
+        while (std::getline(lines, line)) {
+            if (line.empty() || line[0] == '#') {
+                continue;
+            }
+            std::istringstream fields(line);
+            std::string key;
+            unsigned value = 0;
+            fields >> key >> value;
+            if (key == "cardinal" && value < 100) {
+                std::string words;
+                std::getline(fields >> std::ws, words);
+                parsed.cardinal[value] = words;
+            } else if (key == "hundred" && value == 100) {
+                std::getline(fields >> std::ws, parsed.hundredExact);
+            } else if (key == "hundred" && value >= 101 && value <= 900 &&
+                       value % 100 == 1) {
+                std::getline(fields >> std::ws, parsed.hundreds[1]);
+            } else if (key == "hundred" && value >= 200 && value <= 900 &&
+                       value % 100 == 0) {
+                std::getline(fields >> std::ws, parsed.hundreds[value / 100]);
+            } else if (key == "ordinal" && value >= 1 && value <= 10) {
+                std::string masculine;
+                std::string feminine;
+                fields >> masculine >> feminine;
+                parsed.ordinalMasculine[value] = masculine;
+                parsed.ordinalFeminine[value] = feminine;
+            }
+        }
+        for (unsigned n = 0; n < 100; ++n) {
+            if (parsed.cardinal[n].empty()) {
+                throw std::logic_error("spanish_numbers: missing cardinal");
+            }
+        }
+        return parsed;
+    }();
+    return table;
 }
 
 // Castilian cardinal for 0-999. Hundreds use "cien" for exactly 100, "ciento"
 // before a remainder for 101-199, and the doscientos... forms otherwise.
 std::string spanishCardinal(unsigned value) {
-    static const std::string_view hundreds[10] = {
-        "", "", "doscientos", "trescientos", "cuatrocientos", "quinientos",
-        "seiscientos", "setecientos", "ochocientos", "novecientos",
-    };
+    const SpanishNumberTable &table = spanishNumberTable();
     const unsigned h = value / 100;
     const unsigned r = value % 100;
     if (h == 0) {
-        return std::string(spanishCardinalUnder100(r));
+        return table.cardinal[r];
     }
     std::string text;
     if (h == 1) {
-        text = r == 0 ? "cien" : "ciento";
+        text = r == 0 ? table.hundredExact : table.hundreds[1];
     } else {
-        text = std::string(hundreds[h]);
+        text = table.hundreds[h];
     }
     if (r != 0) {
         text += " ";
-        text += spanishCardinalUnder100(r);
+        text += table.cardinal[r];
     }
     return text;
 }
@@ -507,19 +527,11 @@ bool spanishCardinalValue(const std::vector<uint32_t> &word, unsigned &value) {
     return true;
 }
 
-// Spanish ordinals for 1-10 in the masculine (º) and feminine (ª) forms.
-// A number followed by º or ª is read as an ordinal; anything else falls back
-// to the cardinal or digit reading.
+// Spanish ordinals 1-10. A number followed by º or ª is read as an ordinal;
+// anything else falls back to the cardinal or digit reading.
 std::string_view spanishOrdinal(unsigned value, bool feminine) {
-    static const std::string_view masculine[11] = {
-        "", "primero", "segundo", "tercero", "cuarto", "quinto",
-        "sexto", "séptimo", "octavo", "noveno", "décimo",
-    };
-    static const std::string_view feminineForms[11] = {
-        "", "primera", "segunda", "tercera", "cuarta", "quinta",
-        "sexta", "séptima", "octava", "novena", "décima",
-    };
-    return feminine ? feminineForms[value] : masculine[value];
+    const SpanishNumberTable &table = spanishNumberTable();
+    return feminine ? table.ordinalFeminine[value] : table.ordinalMasculine[value];
 }
 
 std::vector<Phoneme> spanishPhonemes(std::string_view text) {

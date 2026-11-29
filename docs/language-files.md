@@ -241,3 +241,7 @@ The defaults are applied after rewrite rules and realization overrides, and afte
 - Rule lines cannot carry trailing `#` comments, because `#` is the boundary token.
 - An unsupported tag, malformed line or unknown override fails loudly with a line number instead of being ignored.
 - `--lang-file`, and therefore `--trace`, applies to text input. `--ipa`, `--xsampa` and `--phonemes` remain language-independent.
+
+## Built-in Spanish number words
+
+Spanish cardinals (0–999) and ordinals (1–10, masculine and feminine) are shipped as data in `data/language/spanish_numbers.txt` and embedded at configure time. Each `cardinal N WORDS` line gives the spelling of one number; `hundred H WORDS` gives the hundreds prefixes (`100` is *cien*, `101` is the *ciento* prefix before a remainder); `ordinal N MASCULINE FEMININE` gives the ordinal words used after `º` and `ª`. Multi-word spellings such as `treinta y uno` are kept whole. Editing the file changes the reading after a rebuild; the front end has no number words of its own.

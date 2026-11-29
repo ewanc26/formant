@@ -128,6 +128,15 @@ configure_file(
     @ONLY
 )
 
+# #103: Spanish number words are data too. The cardinal, hundreds and ordinal
+# spellings are embedded; the front end reads them from this table once.
+file(READ data/language/spanish_numbers.txt SPANISH_NUMBER_BUILTIN_DATA)
+configure_file(
+    src/language_data.h.in
+    ${CMAKE_CURRENT_BINARY_DIR}/generated/formant/language_data.h
+    @ONLY
+)
+
 # #123: the demo song and scale tables are inspectable data, embedded so the
 # CLI keeps its no-runtime-dependency contract. User files are parsed with the
 # same versioned format and checksum rules.
