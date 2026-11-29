@@ -1646,6 +1646,14 @@ int main() {
           names(phonemize("31", Language::Spanish)));
     CHECK(names(phonemize("cero", Language::Spanish)) ==
           names(phonemize("0", Language::Spanish)));
+    CHECK(names(phonemize("cien", Language::Spanish)) ==
+          names(phonemize("100", Language::Spanish)));
+    CHECK(names(phonemize("ciento uno", Language::Spanish)) ==
+          names(phonemize("101", Language::Spanish)));
+    CHECK(names(phonemize("novecientos noventa y nueve", Language::Spanish)) ==
+          names(phonemize("999", Language::Spanish)));
+    CHECK(names(phonemize("doscientos", Language::Spanish)) ==
+          names(phonemize("200", Language::Spanish)));
     CHECK(names(phonemize("ma\u00F1ana", Language::Spanish)) ==
           std::vector<std::string>({"m", "a", "\u0272", "a", "n", "a"}));
     CHECK(names(phonemize("zapato", Language::Spanish)) ==
@@ -1689,10 +1697,10 @@ int main() {
         CHECK(contains(names(question), "t"));
         CHECK(contains(names(question), "a"));
     }
-    // Digits are read in Spanish, one word at a time.
+    // Three-digit numbers are read as Spanish cardinals ("123" -> ciento
+    // veintitrés), not digit by digit.
     CHECK(names(phonemize("123", Language::Spanish)) ==
-          std::vector<std::string>(
-              {"u", "n", "o", "d", "o", "s", "t", "\u027E", "e", "s"}));
+          names(phonemize("ciento veintitr\u00E9s", Language::Spanish)));
     // The language-aware convenience overload uses the shared synthesis path.
     CHECK(peak(synthesizeText("hola", Language::Spanish, voicePreset("neutral"),
                               8000)) > 0.2);

@@ -435,7 +435,7 @@ std::vector<Phoneme> spanishPhonemes(std::string_view text);
 // Castilian cardinal words for 0-99, spelled as UTF-8 so they can be fed back
 // through the same front end. Ones and tens are plain table entries; the
 // veinti- and dieci- compounds are listed in full rather than composed.
-std::string_view spanishCardinal(unsigned value) {
+std::string_view spanishCardinalUnder100(unsigned value) {
     static const std::string_view words[100] = {
         "cero", "uno", "dos", "tres", "cuatro", "cinco", "seis", "siete",
         "ocho", "nueve", "diez", "once", "doce", "trece", "catorce", "quince",
@@ -465,10 +465,36 @@ std::string_view spanishCardinal(unsigned value) {
     return words[value];
 }
 
-// A standalone run of ASCII digits of at most two places is read as a Spanish
-// cardinal ("21" -> veintiuno). Longer runs keep the digit-by-digit reading.
+// Castilian cardinal for 0-999. Hundreds use "cien" for exactly 100, "ciento"
+// before a remainder for 101-199, and the doscientos... forms otherwise.
+std::string spanishCardinal(unsigned value) {
+    static const std::string_view hundreds[10] = {
+        "", "", "doscientos", "trescientos", "cuatrocientos", "quinientos",
+        "seiscientos", "setecientos", "ochocientos", "novecientos",
+    };
+    const unsigned h = value / 100;
+    const unsigned r = value % 100;
+    if (h == 0) {
+        return std::string(spanishCardinalUnder100(r));
+    }
+    std::string text;
+    if (h == 1) {
+        text = r == 0 ? "cien" : "ciento";
+    } else {
+        text = std::string(hundreds[h]);
+    }
+    if (r != 0) {
+        text += " ";
+        text += spanishCardinalUnder100(r);
+    }
+    return text;
+}
+
+// A standalone run of up to three ASCII digits is read as a Spanish cardinal
+// ("21" -> veintiuno, "101" -> ciento uno). Longer runs keep the
+// digit-by-digit reading.
 bool spanishCardinalValue(const std::vector<uint32_t> &word, unsigned &value) {
-    if (word.empty() || word.size() > 2) {
+    if (word.empty() || word.size() > 3) {
         return false;
     }
     value = 0;
