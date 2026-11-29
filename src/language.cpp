@@ -1,6 +1,7 @@
 #include "language_internal.h"
 
 #include "formant/italian_data.h"
+#include "formant/welsh_data.h"
 #include "formant/language_data.h"
 
 #include <algorithm>
@@ -2012,6 +2013,367 @@ std::vector<Phoneme> italianPhonemesCore(std::string_view text) {
     return result;
 }
 
+// ---------------------------------------------------------------------------
+// Welsh (v1): digraph orthography (ll, ch, dd, ff, ph, rh, th, ng), w and y as
+// vowels, penultimate stress with a small stress lexicon, and cardinals 0-9999.
+// Mutations, consonant length, dates, times, currency and abbreviations are
+// not handled yet.
+
+struct WelshNumberTable {
+    std::array<std::string, 100> cardinal;
+    std::array<std::string, 10> hundreds;  // index 1 is "cant"
+    std::array<std::string, 10> thousands; // index 1 is "mil"
+    std::map<std::string, unsigned> stress; // lexicon key -> stressed syllable index
+};
+
+const WelshNumberTable &welshNumberTable() {
+    static const WelshNumberTable table = [] {
+        WelshNumberTable parsed;
+        std::istringstream lines{std::string(detail::kBuiltinWelshNumberData)};
+        std::string line;
+        while (std::getline(lines, line)) {
+            if (line.empty() || line[0] == '#') {
+                continue;
+            }
+            std::istringstream fields(line);
+            std::string key;
+            fields >> key;
+            if (key == "stress") {
+                std::string word;
+                unsigned index = 0;
+                fields >> word >> index;
+                parsed.stress[word] = index;
+                continue;
+            }
+            unsigned value = 0;
+            fields >> value;
+            if (key == "cardinal" && value < 100) {
+                std::getline(fields >> std::ws, parsed.cardinal[value]);
+            } else if (key == "hundred" && value >= 1 && value <= 9) {
+                std::getline(fields >> std::ws, parsed.hundreds[value]);
+            } else if (key == "thousand" && value >= 1 && value <= 9) {
+                std::getline(fields >> std::ws, parsed.thousands[value]);
+            }
+        }
+        for (unsigned n = 0; n < 100; ++n) {
+            if (parsed.cardinal[n].empty()) {
+                throw std::logic_error("welsh_numbers: missing cardinal");
+            }
+        }
+        for (unsigned n = 1; n <= 9; ++n) {
+            if (parsed.hundreds[n].empty() || parsed.thousands[n].empty()) {
+                throw std::logic_error("welsh_numbers: missing hundreds or thousands");
+            }
+        }
+        return parsed;
+    }();
+    return table;
+}
+
+// Welsh cardinal for 0-9999, as separate words: "cant ac un", "mil naw cant".
+// The linking word is "ac" before a vowel or w/y, otherwise "a".
+std::string welshCardinal(unsigned value) {
+    const WelshNumberTable &table = welshNumberTable();
+    if (value == 0) {
+        return table.cardinal[0];
+    }
+    const unsigned thousands = value / 1000;
+    const unsigned hundreds = (value / 100) % 10;
+    const unsigned rest = value % 100;
+    std::string text;
+    if (thousands > 0) {
+        text = table.thousands[thousands];
+    }
+    if (hundreds > 0) {
+        if (!text.empty()) {
+            text += ' ';
+        }
+        text += table.hundreds[hundreds];
+    }
+    if (rest > 0) {
+        if (!text.empty()) {
+            const char first = table.cardinal[rest].front();
+            const bool vowelFirst = first == 'a' || first == 'e' || first == 'i' ||
+                                    first == 'o' || first == 'u' || first == 'w' ||
+                                    first == 'y';
+            text += vowelFirst ? " ac " : " a ";
+        }
+        text += table.cardinal[rest];
+    }
+    return text;
+}
+
+uint32_t welshWordCodePoint(uint32_t cp) {
+    return cp == 0x175 || cp == 0x177 || isWordCodePoint(cp);
+}
+
+// Lexicon key: ŵ and ŷ fold to their plain letters.
+char welshKeyChar(uint32_t cp) {
+    if (cp == 0x175) {
+        return 'w';
+    }
+    if (cp == 0x177) {
+        return 'y';
+    }
+    return static_cast<char>(cp);
+}
+
+std::string welshVowelSymbol(uint32_t cp, bool finalSyllable) {
+    switch (cp) {
+    case 0x175: // ŵ
+        return "u";
+    case 0x177: // ŷ
+        return "ɨ";
+    case 'a':
+        return "a";
+    case 'e':
+        return "ɛ";
+    case 'i':
+    case 'u':
+        return "ɪ";
+    case 'o':
+        return "ɔ";
+    case 'w':
+        return "u";
+    case 'y':
+        // Non-final syllables reduce to schwa; the final syllable keeps /ɨ/.
+        return finalSyllable ? "ɨ" : "ə";
+    default:
+        return {};
+    }
+}
+
+std::string welshSingleConsonant(uint32_t cp) {
+    switch (cp) {
+    case 'c':
+    case 'k':
+    case 'q':
+        return "k";
+    case 'f':
+        return "v";
+    case 'j':
+        return "d͡ʒ";
+    case 'x':
+        return "ks";
+    case 'b':
+    case 'd':
+    case 'g':
+    case 'h':
+    case 'l':
+    case 'm':
+    case 'n':
+    case 'p':
+    case 'r':
+    case 's':
+    case 't':
+    case 'v':
+    case 'w':
+    case 'z':
+        return std::string(1, static_cast<char>(cp));
+    default:
+        return {};
+    }
+}
+
+std::string welshWordIpa(const std::vector<uint32_t> &word) {
+    const size_t count = word.size();
+    if (count == 0) {
+        return {};
+    }
+    const auto at = [&](size_t index) -> uint32_t { return index < count ? word[index] : 0; };
+    const auto vowelLetter = [](uint32_t cp) {
+        return cp == 'a' || cp == 'e' || cp == 'i' || cp == 'o' || cp == 'u' ||
+               cp == 'y' || cp == 0x175 || cp == 0x177;
+    };
+
+    // w is a consonant only before a, e, i or o and not after a vowel letter
+    // ("gwaith", "gwin"); otherwise it is the vowel /u/ ("dwr", "wyth").
+    std::vector<bool> vowel(count, false);
+    for (size_t i = 0; i < count; ++i) {
+        const uint32_t cp = word[i];
+        if (cp == 'w') {
+            const uint32_t next = at(i + 1);
+            const bool beforeVowel = next == 'a' || next == 'e' || next == 'i' || next == 'o';
+            const bool afterVowel = i > 0 && vowel[i - 1];
+            vowel[i] = !(beforeVowel && !afterVowel);
+        } else {
+            vowel[i] = vowelLetter(cp);
+        }
+    }
+
+    // A run of vowel letters is one syllable nucleus, so Welsh diphthongs such
+    // as "ai" and "wy" count as one syllable.
+    std::vector<std::pair<size_t, size_t>> nuclei;
+    for (size_t i = 0; i < count;) {
+        if (!vowel[i]) {
+            ++i;
+            continue;
+        }
+        size_t end = i;
+        while (end < count && vowel[end]) {
+            ++end;
+        }
+        nuclei.emplace_back(i, end);
+        i = end;
+    }
+
+    // Stress: the lexicon exception if present, otherwise penultimate.
+    size_t stressed = std::string::npos;
+    if (!nuclei.empty()) {
+        std::string key;
+        for (uint32_t cp : word) {
+            key += welshKeyChar(cp);
+        }
+        const auto &lexicon = welshNumberTable().stress;
+        const auto hit = lexicon.find(key);
+        if (hit != lexicon.end() && hit->second < nuclei.size()) {
+            stressed = hit->second;
+        } else if (nuclei.size() >= 2) {
+            stressed = nuclei.size() - 2;
+        } else {
+            stressed = 0;
+        }
+    }
+    const size_t stressStart =
+        stressed == std::string::npos ? std::string::npos : nuclei[stressed].first;
+
+    std::string ipa;
+    size_t nucleus = 0;
+    for (size_t i = 0; i < count;) {
+        if (vowel[i]) {
+            while (nucleus < nuclei.size() && nuclei[nucleus].second <= i) {
+                ++nucleus;
+            }
+            if (i == stressStart) {
+                ipa += "ˈ";
+            }
+            ipa += welshVowelSymbol(word[i], nucleus + 1 == nuclei.size());
+            ++i;
+            continue;
+        }
+
+        const uint32_t cp = word[i];
+        const uint32_t next = at(i + 1);
+        // Digraphs are single sounds. Other doubled consonants are not long in
+        // Welsh, so a doubled letter reads as one sound.
+        if (cp == 'c' && next == 'h') {
+            ipa += "x";
+            i += 2;
+        } else if (cp == 'd' && next == 'd') {
+            ipa += "ð";
+            i += 2;
+        } else if (cp == 'f' && next == 'f') {
+            ipa += "f";
+            i += 2;
+        } else if (cp == 'l' && next == 'l') {
+            ipa += "ɬ";
+            i += 2;
+        } else if (cp == 'p' && next == 'h') {
+            ipa += "f";
+            i += 2;
+        } else if (cp == 'r' && next == 'h') {
+            ipa += "r̥"; // voiceless r
+            i += 2;
+        } else if (cp == 't' && next == 'h') {
+            ipa += "θ";
+            i += 2;
+        } else if (cp == 'n' && next == 'g') {
+            ipa += "ŋ";
+            i += 2;
+        } else {
+            ipa += welshSingleConsonant(cp);
+            ++i;
+            if (at(i) == cp) {
+                ++i;
+            }
+        }
+    }
+    return ipa;
+}
+
+std::vector<Phoneme> welshPhonemesCore(std::string_view text) {
+    std::vector<Phoneme> result;
+    std::vector<uint32_t> word;
+    size_t pos = 0;
+
+    const auto appendPause = [&](std::string_view name) {
+        if (const Phoneme *pause = findPhoneme(name)) {
+            result.push_back(*pause);
+        }
+    };
+    const auto appendGap = [&]() {
+        if (const Phoneme *gapPhoneme = findPhoneme("_")) {
+            Phoneme gap = *gapPhoneme;
+            gap.name = "|";
+            gap.duration = 0.035;
+            result.push_back(gap);
+        }
+    };
+    const auto flush = [&]() {
+        if (word.empty()) {
+            return;
+        }
+        bool allDigits = true;
+        for (uint32_t cp : word) {
+            allDigits = allDigits && isAsciiDigit(cp);
+        }
+        if (allDigits) {
+            // Up to four digits read as one cardinal; longer runs digit by digit.
+            std::string spelled;
+            if (word.size() <= 4 && (word.size() == 1 || word[0] != '0')) {
+                unsigned value = 0;
+                for (uint32_t cp : word) {
+                    value = value * 10 + static_cast<unsigned>(cp - '0');
+                }
+                spelled = welshCardinal(value);
+            } else {
+                for (uint32_t cp : word) {
+                    spelled += welshCardinal(static_cast<unsigned>(cp - '0')) + " ";
+                }
+            }
+            const std::vector<Phoneme> phonemes = welshPhonemesCore(spelled);
+            result.insert(result.end(), phonemes.begin(), phonemes.end());
+            appendGap();
+        } else {
+            const std::string ipa = welshWordIpa(word);
+            if (!ipa.empty()) {
+                const std::vector<Phoneme> phonemes = parseIpa(ipa);
+                result.insert(result.end(), phonemes.begin(), phonemes.end());
+                appendGap();
+            }
+        }
+        word.clear();
+    };
+
+    while (pos < text.size()) {
+        uint32_t cp = 0;
+        if (!decodeUtf8(text, pos, cp)) {
+            throw std::invalid_argument("invalid UTF-8 in text");
+        }
+        cp = lowerCodePoint(cp);
+        if (welshWordCodePoint(cp)) {
+            word.push_back(cp);
+            continue;
+        }
+        flush();
+        if (cp == ',') {
+            appendPause(",");
+        } else if (cp == '?') {
+            appendPause("?");
+        } else if (cp == '!') {
+            appendPause("!");
+        } else if (cp == '.' || cp == ';' || cp == ':' || cp == 0x2026) {
+            appendPause(".");
+        }
+    }
+    flush();
+
+    while (!result.empty() && result.back().name == "|") {
+        result.pop_back();
+    }
+    return result;
+}
+
 } // namespace
 
 std::vector<Phoneme> phonemizeSpanish(std::string_view text) {
@@ -2022,6 +2384,10 @@ std::vector<Phoneme> phonemizeItalian(std::string_view text) {
     return italianPhonemesCore(text);
 }
 
+std::vector<Phoneme> phonemizeWelsh(std::string_view text) {
+    return welshPhonemesCore(text);
+}
+
 std::string_view languageTag(Language language) {
     switch (language) {
     case Language::English:
@@ -2030,6 +2396,8 @@ std::string_view languageTag(Language language) {
         return "es";
     case Language::Italian:
         return "it";
+    case Language::Welsh:
+        return "cy";
     }
     return "";
 }
@@ -2042,11 +2410,13 @@ std::string_view languageName(Language language) {
         return "Spanish";
     case Language::Italian:
         return "Italian";
+    case Language::Welsh:
+        return "Welsh";
     }
     return "Unknown";
 }
 
-std::vector<std::string> languageTags() { return {"en", "es", "it"}; }
+std::vector<std::string> languageTags() { return {"en", "es", "it", "cy"}; }
 
 Language languageFromTag(std::string_view tag) {
     const std::string lowered = asciiLower(tag);
@@ -2064,8 +2434,11 @@ Language languageFromTag(std::string_view tag) {
     if (primary == "it") {
         return Language::Italian;
     }
+    if (primary == "cy") {
+        return Language::Welsh;
+    }
     throw std::invalid_argument("unsupported language tag: " +
-                                std::string(tag) + " (supported: en, es, it)");
+                                std::string(tag) + " (supported: en, es, it, cy)");
 }
 
 std::vector<Phoneme> phonemize(std::string_view text, Language language) {
@@ -2076,6 +2449,8 @@ std::vector<Phoneme> phonemize(std::string_view text, Language language) {
         return phonemizeSpanish(text);
     case Language::Italian:
         return phonemizeItalian(text);
+    case Language::Welsh:
+        return phonemizeWelsh(text);
     }
     throw std::invalid_argument("unsupported language");
 }
