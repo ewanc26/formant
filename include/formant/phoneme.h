@@ -133,7 +133,7 @@ const Phoneme *findPhoneme(std::string_view name);
 // Text front ends share one phoneme inventory and one synthesis path. The
 // language tag selects only grapheme-to-phoneme conversion; IPA and X-SAMPA
 // input bypass the text layer entirely.
-enum class Language { English, Spanish };
+enum class Language { English, Spanish, Italian };
 
 // Stable BCP-47-style primary tags ("en", "es") and display names.
 std::string_view languageTag(Language language);
