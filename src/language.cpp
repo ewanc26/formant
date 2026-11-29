@@ -448,8 +448,12 @@ struct SpanishNumberTable {
     std::string timeQuarter;
     std::string timeHalf;
     std::string timeHourOne;
-    std::string euroSingular;
-    std::string euroPlural;
+    struct Currency {
+        std::string singular;
+        std::string plural;
+        bool feminine = false;
+    };
+    std::map<uint32_t, Currency> currencies; // sign code point -> unit
     std::array<std::string, 11> ordinalMasculine;
     std::array<std::string, 11> ordinalFeminine;
 };
@@ -489,9 +493,18 @@ const SpanishNumberTable &spanishNumberTable() {
                 }
                 continue;
             }
-            if (key == "euro") {
-                // "euro SINGULAR PLURAL" has no number: two words follow the key.
-                fields >> parsed.euroSingular >> parsed.euroPlural;
+            if (key == "currency") {
+                // "currency SIGN SINGULAR PLURAL GENDER" has no number.
+                std::string sign;
+                SpanishNumberTable::Currency unit;
+                std::string gender;
+                fields >> sign >> unit.singular >> unit.plural >> gender;
+                uint32_t code = 0;
+                size_t at = 0;
+                if (!sign.empty() && decodeUtf8(sign, at, code)) {
+                    unit.feminine = gender == "feminine";
+                    parsed.currencies[code] = unit;
+                }
                 continue;
             }
             fields >> value;
@@ -563,24 +576,26 @@ std::string spanishCardinal(unsigned value) {
     return text;
 }
 
-// "N €" reads as the number, the unit and the apocope rule: "un euro" for 1,
-// "veintiún euros" and "treinta y un euros" before the masculine plural.
-std::string spanishEuroPhrase(unsigned value) {
-    const SpanishNumberTable &table = spanishNumberTable();
+// A number with a currency unit: "un euro", "veintiún dólares" and, for a
+// feminine unit, "veintiuna libras" and "una libra". The apocope drops the
+// final o of uno before the noun.
+std::string spanishCurrencyPhrase(unsigned value, const SpanishNumberTable::Currency &unit) {
     if (value == 1) {
-        return "un " + table.euroSingular;
+        return std::string(unit.feminine ? "una " : "un ") + unit.singular;
     }
     std::string number = spanishCardinal(value);
     constexpr std::string_view veintiuno = "veintiuno";
     constexpr std::string_view uno = " uno";
     if (number.size() >= veintiuno.size() &&
         number.compare(number.size() - veintiuno.size(), veintiuno.size(), veintiuno) == 0) {
-        number.replace(number.size() - veintiuno.size(), veintiuno.size(), "veintiún");
+        number.replace(number.size() - veintiuno.size(), veintiuno.size(),
+                       unit.feminine ? "veintiuna" : "veintiún");
     } else if (number.size() >= uno.size() &&
                number.compare(number.size() - uno.size(), uno.size(), uno) == 0) {
-        number.replace(number.size() - uno.size(), uno.size(), " un");
+        number.replace(number.size() - uno.size(), uno.size(),
+                       unit.feminine ? " una" : " un");
     }
-    return number + " " + table.euroPlural;
+    return number + " " + unit.plural;
 }
 
 // A standalone run of up to four ASCII digits is read as a Spanish cardinal
@@ -808,29 +823,60 @@ std::vector<Phoneme> spanishPhonemesCore(std::string_view text) {
             word.push_back(cp);
             continue;
         }
-        unsigned euroValue = 0;
-        if ((cp == ' ' || cp == 0x20AC) && spanishCardinalValue(word, euroValue)) {
-            // "5 €" and "5€": the sign may follow after spaces. Only a space
-            // or the sign itself can lead to it, so "5, €" keeps its pause.
+        unsigned amount = 0;
+        const auto &currencies = spanishNumberTable().currencies;
+        if (spanishCardinalValue(word, amount) &&
+            (cp == ' ' || currencies.count(cp) != 0)) {
+            // "5 €", "5€" and "5 $": the sign follows, after optional spaces.
+            // Only a space or the sign itself can lead to it, so "5, €" keeps
+            // its pause.
             size_t signPos = pos;
             if (cp == ' ') {
                 while (signPos < text.size() && text[signPos] == ' ') {
                     ++signPos;
                 }
             }
-            uint32_t sign = cp;
-            bool hasSign = cp == 0x20AC;
-            if (!hasSign && signPos < text.size()) {
+            const SpanishNumberTable::Currency *unit = nullptr;
+            if (currencies.count(cp) != 0) {
+                unit = &currencies.at(cp);
+            } else if (signPos < text.size()) {
                 size_t probe = signPos;
-                hasSign = decodeUtf8(text, probe, sign) && sign == 0x20AC;
-                if (hasSign) {
+                uint32_t sign = 0;
+                if (decodeUtf8(text, probe, sign) && currencies.count(sign) != 0) {
+                    unit = &currencies.at(sign);
                     pos = probe;
                 }
             }
-            if (hasSign) {
+            if (unit != nullptr) {
                 word.clear();
                 const std::vector<Phoneme> spelled =
-                    spanishPhonemes(spanishEuroPhrase(euroValue));
+                    spanishPhonemes(spanishCurrencyPhrase(amount, *unit));
+                result.insert(result.end(), spelled.begin(), spelled.end());
+                if (const Phoneme *gapPhoneme = findPhoneme("_")) {
+                    Phoneme gap = *gapPhoneme;
+                    gap.name = "|";
+                    gap.duration = 0.035;
+                    result.push_back(gap);
+                }
+                continue;
+            }
+        }
+        // A sign before the number: "€5", "$5", "£5". Only at the start of a
+        // word, and only for a number of up to four digits without a leading zero.
+        if (word.empty() && currencies.count(cp) != 0) {
+            size_t digitsEnd = pos;
+            std::vector<uint32_t> digits;
+            while (digitsEnd < text.size() && text[digitsEnd] >= '0' && text[digitsEnd] <= '9' &&
+                   digits.size() < 5) {
+                digits.push_back(static_cast<uint32_t>(text[digitsEnd]));
+                ++digitsEnd;
+            }
+            const bool endsNumber =
+                digitsEnd == text.size() || !(text[digitsEnd] >= '0' && text[digitsEnd] <= '9');
+            if (endsNumber && spanishCardinalValue(digits, amount)) {
+                pos = digitsEnd;
+                const std::vector<Phoneme> spelled =
+                    spanishPhonemes(spanishCurrencyPhrase(amount, currencies.at(cp)));
                 result.insert(result.end(), spelled.begin(), spelled.end());
                 if (const Phoneme *gapPhoneme = findPhoneme("_")) {
                     Phoneme gap = *gapPhoneme;

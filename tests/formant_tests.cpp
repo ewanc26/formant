@@ -1709,6 +1709,16 @@ int main() {
     // Letters inside a longer word are not an abbreviation.
     CHECK(names(phonemize("drama.", Language::Spanish)) !=
           names(phonemize("doctora", Language::Spanish)));
+    // Dollars and pounds read like euros, before or after the number; a
+    // pound is feminine, so 21 becomes veintiuna and 1 becomes una libra.
+    CHECK(names(phonemize("$5", Language::Spanish)) ==
+          names(phonemize("cinco d\u00F3lares", Language::Spanish)));
+    CHECK(names(phonemize("21 $", Language::Spanish)) ==
+          names(phonemize("veinti\u00FAn d\u00F3lares", Language::Spanish)));
+    CHECK(names(phonemize("\u00A31", Language::Spanish)) ==
+          names(phonemize("una libra", Language::Spanish)));
+    CHECK(names(phonemize("21\u00A3", Language::Spanish)) ==
+          names(phonemize("veintiuna libras", Language::Spanish)));
     CHECK(names(phonemize("ma\u00F1ana", Language::Spanish)) ==
           std::vector<std::string>({"m", "a", "\u0272", "a", "n", "a"}));
     CHECK(names(phonemize("zapato", Language::Spanish)) ==

@@ -161,8 +161,12 @@ abbreviation ud. usted
 abbreviation uds. ustedes
 abbreviation etc. etcétera
 
-# euro SINGULAR PLURAL: the unit read after a number followed by €.
-euro euro euros
+# currency SIGN SINGULAR PLURAL GENDER: the unit read with a number before or
+# after its sign. GENDER (masculine or feminine) sets the apocope: veintiún
+# dólares, veintiuna libras.
+currency € euro euros masculine
+currency $ dólar dólares masculine
+currency £ libra libras feminine
 
 # ordinal VALUE MASCULINE FEMININE (1-10)
 ordinal 1 primero primera
