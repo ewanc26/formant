@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <array>
+#include <map>
 #include <cctype>
 #include <cmath>
 #include <cstdint>
@@ -443,6 +444,7 @@ struct SpanishNumberTable {
     std::string hundredExact;             // 100 -> cien
     std::string thousand;                 // 1000 -> mil
     std::array<std::string, 13> months; // index 1-12
+    std::map<std::string, std::string> abbreviations; // lower-case key -> words
     std::string timeQuarter;
     std::string timeHalf;
     std::string timeHourOne;
@@ -465,6 +467,14 @@ const SpanishNumberTable &spanishNumberTable() {
             std::string key;
             unsigned value = 0;
             fields >> key;
+            if (key == "abbreviation") {
+                std::string written;
+                std::string words;
+                fields >> written;
+                std::getline(fields >> std::ws, words);
+                parsed.abbreviations[written] = words;
+                continue;
+            }
             if (key == "time") {
                 std::string name;
                 std::string words;
@@ -598,6 +608,45 @@ bool spanishCardinalValue(const std::vector<uint32_t> &word, unsigned &value) {
 std::string_view spanishOrdinal(unsigned value, bool feminine) {
     const SpanishNumberTable &table = spanishNumberTable();
     return feminine ? table.ordinalFeminine[value] : table.ordinalMasculine[value];
+}
+
+// Whole-word abbreviations from the data table ("Sr." -> señor). A run of ASCII
+// letters followed by a dot is replaced when its lower-case form, with the dot,
+// is in the table. Other text, including letters inside longer words, is kept.
+std::string expandSpanishAbbreviations(std::string_view text) {
+    const auto isLetter = [](char c) {
+        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
+    };
+    const auto &table = spanishNumberTable().abbreviations;
+    std::string out;
+    size_t i = 0;
+    while (i < text.size()) {
+        const bool startsWord = isLetter(text[i]) && (i == 0 || !isLetter(text[i - 1]));
+        if (startsWord) {
+            size_t end = i;
+            std::string key;
+            while (end < text.size() && isLetter(text[end])) {
+                key += static_cast<char>(text[end] >= 'A' && text[end] <= 'Z'
+                                             ? text[end] - 'A' + 'a'
+                                             : text[end]);
+                ++end;
+            }
+            if (end < text.size() && text[end] == '.') {
+                key += '.';
+                const auto hit = table.find(key);
+                // An abbreviation ends at its dot: "Sr." matches, "Sr.a" does not
+                // when the letter after the dot starts a longer token.
+                if (hit != table.end()) {
+                    out += hit->second;
+                    i = end + 1;
+                    continue;
+                }
+            }
+        }
+        out += text[i];
+        ++i;
+    }
+    return out;
 }
 
 // H:MM clock times on the 12-hour clock ("3:30" -> las tres y media). Hours
@@ -829,7 +878,8 @@ std::vector<Phoneme> spanishPhonemesCore(std::string_view text) {
 }
 
 std::vector<Phoneme> spanishPhonemes(std::string_view text) {
-    return spanishPhonemesCore(expandSpanishTimes(expandSpanishDates(text)));
+    return spanishPhonemesCore(
+        expandSpanishTimes(expandSpanishDates(expandSpanishAbbreviations(text))));
 }
 
 // ---------------------------------------------------------------------------

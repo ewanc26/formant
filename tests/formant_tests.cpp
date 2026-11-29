@@ -1701,6 +1701,14 @@ int main() {
     // Hours outside 1-12 keep their colon and digits.
     CHECK(names(phonemize("13:00", Language::Spanish)) !=
           names(phonemize("las trece", Language::Spanish)));
+    // Whole-word abbreviations are read as their words, in any case.
+    CHECK(names(phonemize("Sr. Garc\u00EDa", Language::Spanish)) ==
+          names(phonemize("se\u00F1or Garc\u00EDa", Language::Spanish)));
+    CHECK(names(phonemize("DR. p\u00E9rez", Language::Spanish)) ==
+          names(phonemize("doctor p\u00E9rez", Language::Spanish)));
+    // Letters inside a longer word are not an abbreviation.
+    CHECK(names(phonemize("drama.", Language::Spanish)) !=
+          names(phonemize("doctora", Language::Spanish)));
     CHECK(names(phonemize("ma\u00F1ana", Language::Spanish)) ==
           std::vector<std::string>({"m", "a", "\u0272", "a", "n", "a"}));
     CHECK(names(phonemize("zapato", Language::Spanish)) ==
