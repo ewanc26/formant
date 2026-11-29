@@ -507,6 +507,21 @@ bool spanishCardinalValue(const std::vector<uint32_t> &word, unsigned &value) {
     return true;
 }
 
+// Spanish ordinals for 1-10 in the masculine (º) and feminine (ª) forms.
+// A number followed by º or ª is read as an ordinal; anything else falls back
+// to the cardinal or digit reading.
+std::string_view spanishOrdinal(unsigned value, bool feminine) {
+    static const std::string_view masculine[11] = {
+        "", "primero", "segundo", "tercero", "cuarto", "quinto",
+        "sexto", "séptimo", "octavo", "noveno", "décimo",
+    };
+    static const std::string_view feminineForms[11] = {
+        "", "primera", "segunda", "tercera", "cuarta", "quinta",
+        "sexta", "séptima", "octava", "novena", "décima",
+    };
+    return feminine ? feminineForms[value] : masculine[value];
+}
+
 std::vector<Phoneme> spanishPhonemes(std::string_view text) {
     std::vector<Phoneme> result;
     std::vector<uint32_t> word;
@@ -560,6 +575,22 @@ std::vector<Phoneme> spanishPhonemes(std::string_view text) {
         cp = lowerCodePoint(cp);
         if (isWordCodePoint(cp)) {
             word.push_back(cp);
+            continue;
+        }
+        unsigned ordinal = 0;
+        if ((cp == 0x00BA || cp == 0x00AA) && spanishCardinalValue(word, ordinal) &&
+            ordinal >= 1 && ordinal <= 10) {
+            // "3º" / "3ª": the ordinal word replaces the digits and the mark.
+            const std::vector<Phoneme> spelled = spanishPhonemes(
+                spanishOrdinal(ordinal, cp == 0x00AA));
+            result.insert(result.end(), spelled.begin(), spelled.end());
+            if (const Phoneme *gapPhoneme = findPhoneme("_")) {
+                Phoneme gap = *gapPhoneme;
+                gap.name = "|";
+                gap.duration = 0.035;
+                result.push_back(gap);
+            }
+            word.clear();
             continue;
         }
         flush();

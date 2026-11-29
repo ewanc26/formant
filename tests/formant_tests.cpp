@@ -1654,6 +1654,11 @@ int main() {
           names(phonemize("999", Language::Spanish)));
     CHECK(names(phonemize("doscientos", Language::Spanish)) ==
           names(phonemize("200", Language::Spanish)));
+    // "3º" and "3ª" are ordinals; a mark after a larger number is not.
+    CHECK(names(phonemize("3\u00BA", Language::Spanish)) ==
+          names(phonemize("tercero", Language::Spanish)));
+    CHECK(names(phonemize("3\u00AA", Language::Spanish)) ==
+          names(phonemize("tercera", Language::Spanish)));
     CHECK(names(phonemize("ma\u00F1ana", Language::Spanish)) ==
           std::vector<std::string>({"m", "a", "\u0272", "a", "n", "a"}));
     CHECK(names(phonemize("zapato", Language::Spanish)) ==
