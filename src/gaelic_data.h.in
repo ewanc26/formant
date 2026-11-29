@@ -1,0 +1,9 @@
+#pragma once
+
+#include <string_view>
+
+// Generated from data/language/gaelic_numbers.txt by CMake. The number words
+// are data, not front-end code; embedding keeps the CLI dependency-free.
+namespace formant::detail {
+inline constexpr std::string_view kBuiltinGaelicNumberData = R"GAELICDATA(@GAELIC_NUMBER_BUILTIN_DATA@)GAELICDATA";
+} // namespace formant::detail

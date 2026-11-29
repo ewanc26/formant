@@ -249,3 +249,20 @@ Spanish cardinals (0–9999) and ordinals (1–10, masculine and feminine) are s
 ## Built-in Italian number words (v1)
 
 Italian cardinals (0–9999) are shipped in `data/language/italian_numbers.txt` and embedded at configure time as `formant/italian_data.h`. Italian writes compounds as one word, so composition joins without spaces: `1100` is *millecento*, `2026` is *duemilaventisei*. The elided forms (*ventuno*, *ventotto*, *trentatré*) are listed in full, so no elision rule is in code. `stress NAME INDEX` gives a lexicon exception: the 0-based vowel nucleus that is stressed when plain penultimate stress is wrong (for example `stress telefono 0`).
+
+## Built-in Scottish Gaelic number words and front end (v1)
+
+Scottish Gaelic (`gd`) cardinals (0–9999) are shipped in `data/language/gaelic_numbers.txt` and embedded at configure time as `formant/gaelic_data.h`. The file has three line kinds: `cardinal N PHRASE` for 0–99, `hundred H PHRASE` for the hundreds digit and `thousand T PHRASE` for the thousands digit. Values 0–9999 are joined with spaces (`2026` is *dhà mhìle sia is fichead*, `101` is *ceud aon*). The `word SPELLING IPA` lines are the exception lexicon; v1 has only `is`.
+
+What v1 covers: broad and slender consonants (a, o, u broad; e, i slender; s before a slender vowel is ʃ; l and n slender are ʎ and ɲ), the lenition digraphs (`bh`, `mh`, `dh`, `gh`, `th`, `ph`, `fh`, `ch`), `ng` as ŋ, vowel pairs (`ao`, `eu`, `ea`, `ei`, `oi`, `ui`), length from grave accents (`à è ì ò ù`), and initial stress.
+
+Dialect and limits, all unverified beyond the sources below:
+- Western Scottish Gaelic, read from a general orthography reference, not a dialect-specific transcription.
+- `dh`/`gh` are [ɣ] broad and [j] slender. `fh` is silent everywhere. `th` is [h]. `mh` is [w] broad and [v] slender.
+- b, d and g are voiceless unaspirated stops (p, t, k). Palatal stops are not modelled; slender consonants use the plain stop.
+- The vowel values for `ao`, `eu`, `ea`, `ei`, `oi` and `ui` are approximations.
+- Acute accents (á é í ó ú) do not mark length.
+- The numbers follow one standard pattern: 21–99 are *unit is tens* (for example *aon is fichead*, 21). The linking word `is` is spelled out but not inserted between hundreds and the rest, so `ceud aon` does not get a conjunction.
+- Not handled: dates, times, ordinals, currency, abbreviations, vowel-pair checks against accents (for example *fhèin*), and lenition or eclipsis from grammar.
+
+Sources: a web search for the number words returned result snippets from omniglot.com, learngaelic.net and polyglotclub.com. The pages themselves were not opened. The snippets agree on `aon deug`, `fichead`, `dà fhichead`, `trì fichead`, `ceud` and `mìle`. They do not agree on the 21–99 linking word: learngaelic.net's snippet gives *air fhichead*, where v1 uses *is*, and the teens lenition after `dhà` (*dhà dheug*) is also unconfirmed. Treat both as the least certain parts of v1.
