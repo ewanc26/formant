@@ -1659,6 +1659,13 @@ int main() {
           names(phonemize("tercero", Language::Spanish)));
     CHECK(names(phonemize("3\u00AA", Language::Spanish)) ==
           names(phonemize("tercera", Language::Spanish)));
+    // Four-digit numbers read as thousands, with a remainder if any.
+    CHECK(names(phonemize("mil", Language::Spanish)) ==
+          names(phonemize("1000", Language::Spanish)));
+    CHECK(names(phonemize("dos mil veintis\u00E9is", Language::Spanish)) ==
+          names(phonemize("2026", Language::Spanish)));
+    CHECK(names(phonemize("mil novecientos ochenta y cuatro", Language::Spanish)) ==
+          names(phonemize("1984", Language::Spanish)));
     CHECK(names(phonemize("ma\u00F1ana", Language::Spanish)) ==
           std::vector<std::string>({"m", "a", "\u0272", "a", "n", "a"}));
     CHECK(names(phonemize("zapato", Language::Spanish)) ==

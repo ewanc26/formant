@@ -441,6 +441,7 @@ struct SpanishNumberTable {
     std::array<std::string, 100> cardinal;
     std::array<std::string, 10> hundreds; // index 1 holds the "ciento" prefix
     std::string hundredExact;             // 100 -> cien
+    std::string thousand;                 // 1000 -> mil
     std::array<std::string, 11> ordinalMasculine;
     std::array<std::string, 11> ordinalFeminine;
 };
@@ -470,6 +471,8 @@ const SpanishNumberTable &spanishNumberTable() {
             } else if (key == "hundred" && value >= 200 && value <= 900 &&
                        value % 100 == 0) {
                 std::getline(fields >> std::ws, parsed.hundreds[value / 100]);
+            } else if (key == "thousand" && value == 1000) {
+                std::getline(fields >> std::ws, parsed.thousand);
             } else if (key == "ordinal" && value >= 1 && value <= 10) {
                 std::string masculine;
                 std::string feminine;
@@ -488,10 +491,22 @@ const SpanishNumberTable &spanishNumberTable() {
     return table;
 }
 
-// Castilian cardinal for 0-999. Hundreds use "cien" for exactly 100, "ciento"
-// before a remainder for 101-199, and the doscientos... forms otherwise.
+// Castilian cardinal for 0-9999. Thousands read as "mil" (1000) or "N mil"
+// (2000-9000) before a 0-999 remainder. Hundreds use "cien" for exactly 100,
+// "ciento" before a remainder for 101-199, and the doscientos... forms otherwise.
 std::string spanishCardinal(unsigned value) {
     const SpanishNumberTable &table = spanishNumberTable();
+    if (value >= 1000) {
+        const unsigned th = value / 1000;
+        const unsigned rest = value % 1000;
+        std::string text = th == 1 ? table.thousand
+                                   : spanishCardinal(th) + " " + table.thousand;
+        if (rest != 0) {
+            text += " ";
+            text += spanishCardinal(rest);
+        }
+        return text;
+    }
     const unsigned h = value / 100;
     const unsigned r = value % 100;
     if (h == 0) {
@@ -510,11 +525,14 @@ std::string spanishCardinal(unsigned value) {
     return text;
 }
 
-// A standalone run of up to three ASCII digits is read as a Spanish cardinal
-// ("21" -> veintiuno, "101" -> ciento uno). Longer runs keep the
-// digit-by-digit reading.
+// A standalone run of up to four ASCII digits is read as a Spanish cardinal
+// ("21" -> veintiuno, "1984" -> mil novecientos ochenta y cuatro). Runs with a
+// leading zero and longer runs keep the digit-by-digit reading.
 bool spanishCardinalValue(const std::vector<uint32_t> &word, unsigned &value) {
-    if (word.empty() || word.size() > 3) {
+    if (word.empty() || word.size() > 4) {
+        return false;
+    }
+    if (word.size() > 1 && word[0] == '0') {
         return false;
     }
     value = 0;

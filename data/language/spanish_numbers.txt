@@ -126,6 +126,10 @@ hundred 700 setecientos
 hundred 800 ochocientos
 hundred 900 novecientos
 
+# thousand 1000 WORDS: the word for 1000 (mil). 2000-9000 are the cardinal of
+# the thousands digit followed by mil; 1000-9999 is read with a remainder.
+thousand 1000 mil
+
 # ordinal VALUE MASCULINE FEMININE (1-10)
 ordinal 1 primero primera
 ordinal 2 segundo segunda

@@ -130,6 +130,7 @@ configure_file(
 
 # #103: Spanish number words are data too. The cardinal, hundreds and ordinal
 # spellings are embedded; the front end reads them from this table once.
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS data/language/spanish_numbers.txt)
 file(READ data/language/spanish_numbers.txt SPANISH_NUMBER_BUILTIN_DATA)
 configure_file(
     src/language_data.h.in
