@@ -241,3 +241,7 @@ The defaults are applied after rewrite rules and realization overrides, and afte
 - Rule lines cannot carry trailing `#` comments, because `#` is the boundary token.
 - An unsupported tag, malformed line or unknown override fails loudly with a line number instead of being ignored.
 - `--lang-file`, and therefore `--trace`, applies to text input. `--ipa`, `--xsampa` and `--phonemes` remain language-independent.
+
+## Built-in Italian number words (v1)
+
+Italian cardinals (0–9999) are shipped in `data/language/italian_numbers.txt` and embedded at configure time as `formant/italian_data.h`. Italian writes compounds as one word, so composition joins without spaces: `1100` is *millecento*, `2026` is *duemilaventisei*. The elided forms (*ventuno*, *ventotto*, *trentatré*) are listed in full, so no elision rule is in code. `stress NAME INDEX` gives a lexicon exception: the 0-based vowel nucleus that is stressed when plain penultimate stress is wrong (for example `stress telefono 0`).
