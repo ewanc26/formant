@@ -14,7 +14,7 @@ Text, IPA or X-SAMPA goes through a pronunciation stage, then an additive sine-w
 text | [phonemes] | IPA | X-SAMPA
         │
         ▼
-language front end (English, Spanish) or articulatory IPA mapping
+language front end (English, Spanish, Italian) or articulatory IPA mapping
                                        │
                                        ▼
                               phoneme sequence
@@ -263,6 +263,7 @@ Text input is language-tagged. IPA, X-SAMPA and bracketed phonemes bypass the te
 | Tag | Language | Front end |
 |-----|----------|-----------|
 | `en` | English | Small lexicon plus English letter rules (default) |
+| `it` | Italian | Rule-based G2P with penultimate stress, written accents and a small stress lexicon; geminate consonants; cardinals 0–9999 as one word (`101` → *centouno*, `2026` → *duemilaventisei*). Dates, times, currency and abbreviations are not read yet |
 | `es` | Spanish (Castilian) | Rule-based G2P with orthographic stress |
 
 ```sh
@@ -509,6 +510,7 @@ The suite covers voice presets, English and Spanish text-to-phoneme conversion, 
 
 ## Limitations
 
+- The Italian layer (v1) does not model syllable-final s voicing, z voicing, raddoppiamento sintattico or sdrucciole stress beyond the small lexicon, and reads i/u sequences as glides (so a few compounds such as `centouno` may stress the wrong vowel). Its dates, times, currency and abbreviations are not implemented.
 - The English text layer is a small lexicon plus letter rules (including `-tion`, `-sion`, `-ing` and common contractions), not a full G2P model. The Spanish layer is a rule-based Castilian front end without a lexicon; dialect variation and allophonic realisations such as [β ð ɣ] are not modelled. IPA and X-SAMPA input avoid the text layer entirely.
 - User-defined language files cover grapheme maps, word lexicons, inventories, per-phoneme realization overrides, nearest-feature inventory fallback and language-level typology defaults (`rate`, `stress=fixed`; `tone` is recorded metadata, while `rhythm` dials are active only with `--rhythm auto` or an explicit profile). Ordered rewrite rules are supported; free tone/stress assignment remains unimplemented. Seeded phonotactic word generation is available separately via `--gibberish` (see [docs/gibberish.md](docs/gibberish.md)).
 - Only English and Spanish text front ends are built in. The IPA and X-SAMPA front ends remain language-independent.
