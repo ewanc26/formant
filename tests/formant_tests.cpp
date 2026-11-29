@@ -1689,6 +1689,18 @@ int main() {
     // Anything that is not a complete date keeps its slashes.
     CHECK(names(phonemize("3/4", Language::Spanish)) !=
           names(phonemize("tres de abril", Language::Spanish)));
+    // Clock times on the 12-hour clock; quarter and half hours have words.
+    CHECK(names(phonemize("3:30", Language::Spanish)) ==
+          names(phonemize("las tres y media", Language::Spanish)));
+    CHECK(names(phonemize("1:15", Language::Spanish)) ==
+          names(phonemize("la una y cuarto", Language::Spanish)));
+    CHECK(names(phonemize("10:05", Language::Spanish)) ==
+          names(phonemize("las diez y cinco", Language::Spanish)));
+    CHECK(names(phonemize("7:00", Language::Spanish)) ==
+          names(phonemize("las siete", Language::Spanish)));
+    // Hours outside 1-12 keep their colon and digits.
+    CHECK(names(phonemize("13:00", Language::Spanish)) !=
+          names(phonemize("las trece", Language::Spanish)));
     CHECK(names(phonemize("ma\u00F1ana", Language::Spanish)) ==
           std::vector<std::string>({"m", "a", "\u0272", "a", "n", "a"}));
     CHECK(names(phonemize("zapato", Language::Spanish)) ==

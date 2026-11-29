@@ -144,6 +144,12 @@ month 10 octubre
 month 11 noviembre
 month 12 diciembre
 
+# time NAME WORDS: the clock words for H:MM times (3:30 -> las tres y media).
+# quarter and half are the minute words for :15 and :30; hour-one is 1 o'clock.
+time quarter cuarto
+time half media
+time hour-one la una
+
 # euro SINGULAR PLURAL: the unit read after a number followed by €.
 euro euro euros
 

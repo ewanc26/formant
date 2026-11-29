@@ -443,6 +443,9 @@ struct SpanishNumberTable {
     std::string hundredExact;             // 100 -> cien
     std::string thousand;                 // 1000 -> mil
     std::array<std::string, 13> months; // index 1-12
+    std::string timeQuarter;
+    std::string timeHalf;
+    std::string timeHourOne;
     std::string euroSingular;
     std::string euroPlural;
     std::array<std::string, 11> ordinalMasculine;
@@ -462,6 +465,20 @@ const SpanishNumberTable &spanishNumberTable() {
             std::string key;
             unsigned value = 0;
             fields >> key;
+            if (key == "time") {
+                std::string name;
+                std::string words;
+                fields >> name;
+                std::getline(fields >> std::ws, words);
+                if (name == "quarter") {
+                    parsed.timeQuarter = words;
+                } else if (name == "half") {
+                    parsed.timeHalf = words;
+                } else if (name == "hour-one") {
+                    parsed.timeHourOne = words;
+                }
+                continue;
+            }
             if (key == "euro") {
                 // "euro SINGULAR PLURAL" has no number: two words follow the key.
                 fields >> parsed.euroSingular >> parsed.euroPlural;
@@ -581,6 +598,52 @@ bool spanishCardinalValue(const std::vector<uint32_t> &word, unsigned &value) {
 std::string_view spanishOrdinal(unsigned value, bool feminine) {
     const SpanishNumberTable &table = spanishNumberTable();
     return feminine ? table.ordinalFeminine[value] : table.ordinalMasculine[value];
+}
+
+// H:MM clock times on the 12-hour clock ("3:30" -> las tres y media). Hours
+// 1-12 and two-digit minutes are rewritten; ":15" and ":30" use cuarto and
+// media; other minutes are read as cardinals. Anything else keeps its colon.
+std::string expandSpanishTimes(std::string_view text) {
+    const SpanishNumberTable &table = spanishNumberTable();
+    const auto isDigit = [](char c) { return c >= '0' && c <= '9'; };
+    std::string out;
+    size_t i = 0;
+    while (i < text.size()) {
+        if (isDigit(text[i]) && (i == 0 || !isDigit(text[i - 1]))) {
+            size_t p = i;
+            unsigned hour = 0;
+            size_t hourDigits = 0;
+            while (p < text.size() && isDigit(text[p]) && hourDigits < 3) {
+                hour = hour * 10 + static_cast<unsigned>(text[p] - '0');
+                ++hourDigits;
+                ++p;
+            }
+            bool ok = hourDigits >= 1 && hourDigits <= 2 && p + 2 < text.size() &&
+                      text[p] == ':' && isDigit(text[p + 1]) && isDigit(text[p + 2]) &&
+                      (p + 3 == text.size() || !isDigit(text[p + 3]));
+            if (ok && hour >= 1 && hour <= 12) {
+                const unsigned minute = static_cast<unsigned>(
+                    (text[p + 1] - '0') * 10 + (text[p + 2] - '0'));
+                if (minute <= 59) {
+                    std::string phrase = hour == 1 ? table.timeHourOne
+                                                   : "las " + spanishCardinal(hour);
+                    if (minute == 15) {
+                        phrase += " y " + table.timeQuarter;
+                    } else if (minute == 30) {
+                        phrase += " y " + table.timeHalf;
+                    } else if (minute != 0) {
+                        phrase += " y " + spanishCardinal(minute);
+                    }
+                    out += phrase;
+                    i = p + 3;
+                    continue;
+                }
+            }
+        }
+        out += text[i];
+        ++i;
+    }
+    return out;
 }
 
 // Day/month/year dates ("15/03/2026") are spelled before the word loop:
@@ -766,7 +829,7 @@ std::vector<Phoneme> spanishPhonemesCore(std::string_view text) {
 }
 
 std::vector<Phoneme> spanishPhonemes(std::string_view text) {
-    return spanishPhonemesCore(expandSpanishDates(text));
+    return spanishPhonemesCore(expandSpanishTimes(expandSpanishDates(text)));
 }
 
 // ---------------------------------------------------------------------------
