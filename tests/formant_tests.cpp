@@ -1636,6 +1636,16 @@ int main() {
           std::vector<std::string>({"p", "e", "\u027E", "o"}));
     CHECK(names(phonemize("llave", Language::Spanish)) ==
           std::vector<std::string>({"\u029D", "a", "b", "e"}));
+    // Standalone numbers up to 99 are read as Spanish cardinals; longer digit
+    // runs keep the digit-by-digit reading.
+    CHECK(names(phonemize("uno", Language::Spanish)) ==
+          names(phonemize("1", Language::Spanish)));
+    CHECK(names(phonemize("veintiuno", Language::Spanish)) ==
+          names(phonemize("21", Language::Spanish)));
+    CHECK(names(phonemize("treinta y uno", Language::Spanish)) ==
+          names(phonemize("31", Language::Spanish)));
+    CHECK(names(phonemize("cero", Language::Spanish)) ==
+          names(phonemize("0", Language::Spanish)));
     CHECK(names(phonemize("ma\u00F1ana", Language::Spanish)) ==
           std::vector<std::string>({"m", "a", "\u0272", "a", "n", "a"}));
     CHECK(names(phonemize("zapato", Language::Spanish)) ==

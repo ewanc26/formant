@@ -430,6 +430,57 @@ std::string spanishWordIpa(const std::vector<uint32_t> &word) {
     return ipa;
 }
 
+std::vector<Phoneme> spanishPhonemes(std::string_view text);
+
+// Castilian cardinal words for 0-99, spelled as UTF-8 so they can be fed back
+// through the same front end. Ones and tens are plain table entries; the
+// veinti- and dieci- compounds are listed in full rather than composed.
+std::string_view spanishCardinal(unsigned value) {
+    static const std::string_view words[100] = {
+        "cero", "uno", "dos", "tres", "cuatro", "cinco", "seis", "siete",
+        "ocho", "nueve", "diez", "once", "doce", "trece", "catorce", "quince",
+        "dieciséis", "diecisiete", "dieciocho", "diecinueve", "veinte",
+        "veintiuno", "veintidós", "veintitrés", "veinticuatro", "veinticinco",
+        "veintiséis", "veintisiete", "veintiocho", "veintinueve", "treinta",
+        "treinta y uno", "treinta y dos", "treinta y tres", "treinta y cuatro",
+        "treinta y cinco", "treinta y seis", "treinta y siete", "treinta y ocho",
+        "treinta y nueve", "cuarenta", "cuarenta y uno", "cuarenta y dos",
+        "cuarenta y tres", "cuarenta y cuatro", "cuarenta y cinco",
+        "cuarenta y seis", "cuarenta y siete", "cuarenta y ocho",
+        "cuarenta y nueve", "cincuenta", "cincuenta y uno", "cincuenta y dos",
+        "cincuenta y tres", "cincuenta y cuatro", "cincuenta y cinco",
+        "cincuenta y seis", "cincuenta y siete", "cincuenta y ocho",
+        "cincuenta y nueve", "sesenta", "sesenta y uno", "sesenta y dos",
+        "sesenta y tres", "sesenta y cuatro", "sesenta y cinco", "sesenta y seis",
+        "sesenta y siete", "sesenta y ocho", "sesenta y nueve", "setenta",
+        "setenta y uno", "setenta y dos", "setenta y tres", "setenta y cuatro",
+        "setenta y cinco", "setenta y seis", "setenta y siete", "setenta y ocho",
+        "setenta y nueve", "ochenta", "ochenta y uno", "ochenta y dos",
+        "ochenta y tres", "ochenta y cuatro", "ochenta y cinco", "ochenta y seis",
+        "ochenta y siete", "ochenta y ocho", "ochenta y nueve", "noventa",
+        "noventa y uno", "noventa y dos", "noventa y tres", "noventa y cuatro",
+        "noventa y cinco", "noventa y seis", "noventa y siete", "noventa y ocho",
+        "noventa y nueve",
+    };
+    return words[value];
+}
+
+// A standalone run of ASCII digits of at most two places is read as a Spanish
+// cardinal ("21" -> veintiuno). Longer runs keep the digit-by-digit reading.
+bool spanishCardinalValue(const std::vector<uint32_t> &word, unsigned &value) {
+    if (word.empty() || word.size() > 2) {
+        return false;
+    }
+    value = 0;
+    for (uint32_t cp : word) {
+        if (!isAsciiDigit(cp)) {
+            return false;
+        }
+        value = value * 10 + static_cast<unsigned>(cp - '0');
+    }
+    return true;
+}
+
 std::vector<Phoneme> spanishPhonemes(std::string_view text) {
     std::vector<Phoneme> result;
     std::vector<uint32_t> word;
@@ -443,6 +494,22 @@ std::vector<Phoneme> spanishPhonemes(std::string_view text) {
 
     const auto flush = [&]() {
         if (word.empty()) {
+            return;
+        }
+        unsigned value = 0;
+        if (spanishCardinalValue(word, value)) {
+            // Re-enter the front end on the spelled-out words; they contain no
+            // digits, so this cannot recurse back here.
+            const std::vector<Phoneme> spelled =
+                spanishPhonemes(spanishCardinal(value));
+            result.insert(result.end(), spelled.begin(), spelled.end());
+            if (const Phoneme *gapPhoneme = findPhoneme("_")) {
+                Phoneme gap = *gapPhoneme;
+                gap.name = "|";
+                gap.duration = 0.035;
+                result.push_back(gap);
+            }
+            word.clear();
             return;
         }
         const std::string ipa = spanishWordIpa(word);
