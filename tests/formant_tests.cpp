@@ -1603,7 +1603,7 @@ int main() {
     // Text front ends are language-tagged, but every module returns the same
     // phoneme sequence and feeds the same synthesiser. English stays default.
     CHECK(names(phonemize("Hello, world.", Language::English)) == hello);
-    CHECK(languageTags().size() == 2);
+    CHECK(languageTags().size() == 3);
     CHECK(languageTag(Language::English) == "en");
     CHECK(languageTag(Language::Spanish) == "es");
     CHECK(languageName(Language::English) == "English");
@@ -1719,6 +1719,39 @@ int main() {
           names(phonemize("una libra", Language::Spanish)));
     CHECK(names(phonemize("21\u00A3", Language::Spanish)) ==
           names(phonemize("veintiuna libras", Language::Spanish)));
+    // Italian (v1): tags, orthography, stress and cardinal numbers.
+    CHECK(languageTag(Language::Italian) == "it");
+    CHECK(languageName(Language::Italian) == "Italian");
+    CHECK(languageFromTag("it-IT") == Language::Italian);
+    CHECK(names(phonemize("ciao", Language::Italian)) ==
+          names(parseIpa("t\u0361\u0283ao")));
+    CHECK(names(phonemize("cielo", Language::Italian)) ==
+          names(parseIpa("t\u0361\u0283\u025Blo")));
+    CHECK(names(phonemize("figli", Language::Italian)) ==
+          names(parseIpa("fi\u028E" "i")));
+    CHECK(names(phonemize("gnocchi", Language::Italian)) ==
+          names(parseIpa("\u0272\u0254ki")));
+    // "cc" and "gg" before e/i are long palatal consonants.
+    CHECK(names(phonemize("accento", Language::Italian)) ==
+          names(parseIpa("at\u0361\u0283\u025Bnto")));
+    // A written accent fixes the stress; perché keeps its closed e.
+    CHECK(names(phonemize("perch\u00E9", Language::Italian)) ==
+          names(parseIpa("perke")));
+    // Doubled consonants are longer than single ones.
+    CHECK(phonemize("anno", Language::Italian)[1].duration >
+          phonemize("ano", Language::Italian)[1].duration);
+    // Cardinals are one word; elided forms drop the final vowel before uno.
+    CHECK(names(phonemize("21", Language::Italian)) ==
+          names(phonemize("ventuno", Language::Italian)));
+    CHECK(names(phonemize("23", Language::Italian)) ==
+          names(phonemize("ventitr\u00E9", Language::Italian)));
+    CHECK(names(phonemize("1100", Language::Italian)) ==
+          names(phonemize("millecento", Language::Italian)));
+    CHECK(names(phonemize("2026", Language::Italian)) ==
+          names(phonemize("duemilaventisei", Language::Italian)));
+    // The Room 101 check: a three-digit number reads as one Italian word.
+    CHECK(names(phonemize("101", Language::Italian)) ==
+          names(phonemize("centouno", Language::Italian)));
     CHECK(names(phonemize("ma\u00F1ana", Language::Spanish)) ==
           std::vector<std::string>({"m", "a", "\u0272", "a", "n", "a"}));
     CHECK(names(phonemize("zapato", Language::Spanish)) ==

@@ -85,7 +85,7 @@ Options:
   --count N               Words to generate per render (default: 5)
   --transcript FILE       Save the generated IPA transcript (one word per line)
   --list-pattern-help     Print the pattern grammar and exit
-  --lang TAG              Text language: en (English), es (Spanish)
+  --lang TAG              Text language: en (English), es (Spanish), it (Italian)
   --lang-file FILE        Speak text with a user-defined language definition
   --lexicon FILE          Apply user pronunciation entries and homograph rules
   --trace                 Print rewrite-rule applications (with --lang-file)
