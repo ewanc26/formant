@@ -1681,6 +1681,14 @@ int main() {
     // A comma before the sign is a pause, not part of the price.
     CHECK(names(phonemize("5, \u20AC", Language::Spanish)) !=
           names(phonemize("cinco euros", Language::Spanish)));
+    // Day/month/year dates are spelled out; day 1 is "primero".
+    CHECK(names(phonemize("15/03/2026", Language::Spanish)) ==
+          names(phonemize("quince de marzo de dos mil veintis\u00E9is", Language::Spanish)));
+    CHECK(names(phonemize("1/1/2000", Language::Spanish)) ==
+          names(phonemize("primero de enero de dos mil", Language::Spanish)));
+    // Anything that is not a complete date keeps its slashes.
+    CHECK(names(phonemize("3/4", Language::Spanish)) !=
+          names(phonemize("tres de abril", Language::Spanish)));
     CHECK(names(phonemize("ma\u00F1ana", Language::Spanish)) ==
           std::vector<std::string>({"m", "a", "\u0272", "a", "n", "a"}));
     CHECK(names(phonemize("zapato", Language::Spanish)) ==

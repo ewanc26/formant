@@ -130,6 +130,20 @@ hundred 900 novecientos
 # the thousands digit followed by mil; 1000-9999 is read with a remainder.
 thousand 1000 mil
 
+# month N NAME: month names for day/month/year dates (15/03/2026).
+month 1 enero
+month 2 febrero
+month 3 marzo
+month 4 abril
+month 5 mayo
+month 6 junio
+month 7 julio
+month 8 agosto
+month 9 septiembre
+month 10 octubre
+month 11 noviembre
+month 12 diciembre
+
 # euro SINGULAR PLURAL: the unit read after a number followed by €.
 euro euro euros
 

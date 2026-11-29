@@ -442,6 +442,7 @@ struct SpanishNumberTable {
     std::array<std::string, 10> hundreds; // index 1 holds the "ciento" prefix
     std::string hundredExact;             // 100 -> cien
     std::string thousand;                 // 1000 -> mil
+    std::array<std::string, 13> months; // index 1-12
     std::string euroSingular;
     std::string euroPlural;
     std::array<std::string, 11> ordinalMasculine;
@@ -467,7 +468,9 @@ const SpanishNumberTable &spanishNumberTable() {
                 continue;
             }
             fields >> value;
-            if (key == "cardinal" && value < 100) {
+            if (key == "month" && value >= 1 && value <= 12) {
+                std::getline(fields >> std::ws, parsed.months[value]);
+            } else if (key == "cardinal" && value < 100) {
                 std::string words;
                 std::getline(fields >> std::ws, words);
                 parsed.cardinal[value] = words;
@@ -580,7 +583,65 @@ std::string_view spanishOrdinal(unsigned value, bool feminine) {
     return feminine ? table.ordinalFeminine[value] : table.ordinalMasculine[value];
 }
 
-std::vector<Phoneme> spanishPhonemes(std::string_view text) {
+// Day/month/year dates ("15/03/2026") are spelled before the word loop:
+// "quince de marzo de dos mil veintiséis". Day 1 is "primero". Only a complete
+// d/m/yyyy with a day 1-31, a month 1-12 and a four-digit year is rewritten; any
+// other slash is left alone.
+std::string expandSpanishDates(std::string_view text) {
+    const SpanishNumberTable &table = spanishNumberTable();
+    const auto isDigit = [](char c) { return c >= '0' && c <= '9'; };
+    std::string out;
+    size_t i = 0;
+    while (i < text.size()) {
+        const bool startsNumber =
+            isDigit(text[i]) && (i == 0 || !isDigit(text[i - 1]));
+        if (startsNumber) {
+            size_t p = i;
+            unsigned day = 0;
+            unsigned month = 0;
+            unsigned year = 0;
+            size_t dayDigits = 0;
+            while (p < text.size() && isDigit(text[p]) && dayDigits < 3) {
+                day = day * 10 + static_cast<unsigned>(text[p] - '0');
+                ++dayDigits;
+                ++p;
+            }
+            bool ok = dayDigits >= 1 && dayDigits <= 2 && p < text.size() && text[p] == '/';
+            size_t monthDigits = 0;
+            if (ok) {
+                ++p;
+                while (p < text.size() && isDigit(text[p]) && monthDigits < 3) {
+                    month = month * 10 + static_cast<unsigned>(text[p] - '0');
+                    ++monthDigits;
+                    ++p;
+                }
+                ok = monthDigits >= 1 && monthDigits <= 2 && p < text.size() && text[p] == '/';
+            }
+            size_t yearDigits = 0;
+            if (ok) {
+                ++p;
+                while (p < text.size() && isDigit(text[p]) && yearDigits < 5) {
+                    year = year * 10 + static_cast<unsigned>(text[p] - '0');
+                    ++yearDigits;
+                    ++p;
+                }
+                ok = yearDigits == 4 && (p == text.size() || !isDigit(text[p])) &&
+                     day >= 1 && day <= 31 && month >= 1 && month <= 12;
+            }
+            if (ok) {
+                out += day == 1 ? std::string("primero") : spanishCardinal(day);
+                out += " de " + table.months[month] + " de " + spanishCardinal(year);
+                i = p;
+                continue;
+            }
+        }
+        out += text[i];
+        ++i;
+    }
+    return out;
+}
+
+std::vector<Phoneme> spanishPhonemesCore(std::string_view text) {
     std::vector<Phoneme> result;
     std::vector<uint32_t> word;
     size_t pos = 0;
@@ -702,6 +763,10 @@ std::vector<Phoneme> spanishPhonemes(std::string_view text) {
         result.pop_back();
     }
     return result;
+}
+
+std::vector<Phoneme> spanishPhonemes(std::string_view text) {
+    return spanishPhonemesCore(expandSpanishDates(text));
 }
 
 // ---------------------------------------------------------------------------
