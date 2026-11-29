@@ -14,7 +14,7 @@ Text, IPA or X-SAMPA goes through a pronunciation stage, then an additive sine-w
 text | [phonemes] | IPA | X-SAMPA
         │
         ▼
-language front end (English, Spanish, Italian) or articulatory IPA mapping
+language front end (English, Spanish, Italian, Irish) or articulatory IPA mapping
                                        │
                                        ▼
                               phoneme sequence
@@ -265,6 +265,7 @@ Text input is language-tagged. IPA, X-SAMPA and bracketed phonemes bypass the te
 | `en` | English | Small lexicon plus English letter rules (default) |
 | `it` | Italian | Rule-based G2P with penultimate stress, written accents and a small stress lexicon; geminate consonants; cardinals 0–9999 as one word (`101` → *centouno*, `2026` → *duemilaventisei*). Dates, times, currency and abbreviations are not read yet |
 | `es` | Spanish (Castilian) | Rule-based G2P with orthographic stress; standalone numbers 0–9999 are read as cardinal words (`21` → *veintiuno*, `101` → *ciento uno*, `2026` → *dos mil veintiséis*), `3º`/`3ª` are read as ordinals (1–10), a number with a currency sign is read with its unit, before or after the sign (`21 €` → *veintiún euros*, `$5` → *cinco dólares*, `21£` → *veintiuna libras*), a day/month/year date is spelled out (`15/03/2026` → *quince de marzo de dos mil veintiséis*), a 12-hour clock time is spelled out (`3:30` → *las tres y media*), common abbreviations are read as words (`Sr.` → *señor*, `Dr.` → *doctor*), runs with a leading zero or more than four digits are read digit by digit |
+| `ga` | Irish (Connacht-leaning standard) | Rule-based G2P: broad/slender consonant quality, initial stress, fada length, lenition digraphs (fh silent), a small exceptions lexicon; cardinals 0â9999 in counting forms (`101` â *cÃ©ad a haon*). Initial mutations, dates, times and abbreviations are not read yet |
 
 ```sh
 build/formant --lang es --text "Hola, mundo." --output hola.wav
@@ -513,7 +514,7 @@ The suite covers voice presets, English and Spanish text-to-phoneme conversion, 
 - The Italian layer (v1) does not model syllable-final s voicing, z voicing, raddoppiamento sintattico or sdrucciole stress beyond the small lexicon, and reads i/u sequences as glides (so a few compounds such as `centouno` may stress the wrong vowel). Its dates, times, currency and abbreviations are not implemented.
 - The English text layer is a small lexicon plus letter rules (including `-tion`, `-sion`, `-ing` and common contractions), not a full G2P model. The Spanish layer is a rule-based Castilian front end without a lexicon; dialect variation and allophonic realisations such as [β ð ɣ] are not modelled. IPA and X-SAMPA input avoid the text layer entirely.
 - User-defined language files cover grapheme maps, word lexicons, inventories, per-phoneme realization overrides, nearest-feature inventory fallback and language-level typology defaults (`rate`, `stress=fixed`; `tone` is recorded metadata, while `rhythm` dials are active only with `--rhythm auto` or an explicit profile). Ordered rewrite rules are supported; free tone/stress assignment remains unimplemented. Seeded phonotactic word generation is available separately via `--gibberish` (see [docs/gibberish.md](docs/gibberish.md)).
-- Only English and Spanish text front ends are built in. The IPA and X-SAMPA front ends remain language-independent.
+- Only English, Spanish, Italian and Irish text front ends are built in. The Irish layer (v1) does not model initial mutations, counted-noun forms, É reduction, Munster stress or the full vowel system; vowel runs beyond ao, eo, ea, ui and aoi fall back to their first vowel. The IPA and X-SAMPA front ends remain language-independent.
 - IPA covers the official chart plus common extensions: all vowels, pulmonic and non-pulmonic consonants, diacritics, tones and suprasegmentals. Clicks, trills, ejectives and rare extensions are approximated by sine partials rather than modelled as true airstream mechanisms.
 - Sine-only synthesis cannot produce true fricative noise; loud `s` and `f` sounds remain approximate, but opt-in `--frication` data can scale the partial count and give each place a distinct evolving spectral envelope (see [docs/frication.md](docs/frication.md)).
 - Nasality is an acoustic approximation: nasal stops and nasalized vowels get two place-dependent spectral zeros rather than a solved vocal-tract area function, and `voice.nasality` is a single fixed notch.

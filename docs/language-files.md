@@ -249,3 +249,13 @@ Spanish cardinals (0–9999) and ordinals (1–10, masculine and feminine) are s
 ## Built-in Italian number words (v1)
 
 Italian cardinals (0–9999) are shipped in `data/language/italian_numbers.txt` and embedded at configure time as `formant/italian_data.h`. Italian writes compounds as one word, so composition joins without spaces: `1100` is *millecento*, `2026` is *duemilaventisei*. The elided forms (*ventuno*, *ventotto*, *trentatré*) are listed in full, so no elision rule is in code. `stress NAME INDEX` gives a lexicon exception: the 0-based vowel nucleus that is stressed when plain penultimate stress is wrong (for example `stress telefono 0`).
+
+## Built-in Irish number words and exceptions (v1)
+
+Irish cardinals (0â9999) and a small exceptions lexicon are shipped in `data/language/irish_numbers.txt` and embedded at configure time as `formant/irish_data.h`. The number words are the counting (a-prefix) forms, used in isolation and joined by spaces: `101` is *cÃ©ad a haon*, `2026` is *dhÃ¡ mhÃ­le fiche a sÃ©*. Directives:
+
+- `cardinal N WORDS` gives 0â99 (`cardinal 0 nialas`, `cardinal 11 a haon dÃ©ag`).
+- `hundred D WORDS` and `thousand D WORDS` give the multiplier form for digits 1â9 (`hundred 2 dhÃ¡ chÃ©ad`, `thousand 2 dhÃ¡ mhÃ­le`).
+- `word WORD IPA` is a lexicon exception that bypasses the spelling rules (`word agus ËaÉ¡ÉsË `).
+
+Only the counting forms are used; counted-noun forms and initial mutations are not. The multiplier forms in the file are the entries least verified against a grammar.

@@ -1603,7 +1603,7 @@ int main() {
     // Text front ends are language-tagged, but every module returns the same
     // phoneme sequence and feeds the same synthesiser. English stays default.
     CHECK(names(phonemize("Hello, world.", Language::English)) == hello);
-    CHECK(languageTags().size() == 3);
+    CHECK(languageTags().size() == 4);
     CHECK(languageTag(Language::English) == "en");
     CHECK(languageTag(Language::Spanish) == "es");
     CHECK(languageName(Language::English) == "English");
@@ -1752,6 +1752,31 @@ int main() {
     // The Room 101 check: a three-digit number reads as one Italian word.
     CHECK(names(phonemize("101", Language::Italian)) ==
           names(phonemize("centouno", Language::Italian)));
+    // Irish (v1): tags, quality, digraphs, fada, lenition, numbers and Room 101.
+    CHECK(languageTag(Language::Irish) == "ga");
+    CHECK(languageName(Language::Irish) == "Irish");
+    CHECK(languageFromTag("ga-IE") == Language::Irish);
+    CHECK(contains(languageTags(), "ga"));
+    CHECK(startsWithIpa(phonemize("mhór", Language::Irish), "wˈoːɾˠ"));
+    CHECK(startsWithIpa(phonemize("bean", Language::Irish), "bʲˈanˠ"));
+    CHECK(startsWithIpa(phonemize("aon", Language::Irish), "ˈiːnˠ"));
+    CHECK(startsWithIpa(phonemize("tú", Language::Irish), "tˠˈuː"));
+    CHECK(startsWithIpa(phonemize("fhear", Language::Irish), "ˈaɾˠ"));
+    CHECK(startsWithIpa(phonemize("cha", Language::Irish), "xˈɑ"));
+    CHECK(startsWithIpa(phonemize("Gaeilge", Language::Irish), "ˈɡˠeːlʲɪɡʲə"));
+    CHECK(names(phonemize("0", Language::Irish)) ==
+          names(phonemize("nialas", Language::Irish)));
+    CHECK(names(phonemize("21", Language::Irish)) ==
+          names(phonemize("fiche a haon", Language::Irish)));
+    CHECK(names(phonemize("101", Language::Irish)) ==
+          names(phonemize("céad a haon", Language::Irish)));
+    CHECK(names(phonemize("1100", Language::Irish)) ==
+          names(phonemize("míle céad", Language::Irish)));
+    CHECK(names(phonemize("2026", Language::Irish)) ==
+          names(phonemize("dhá mhíle fiche a sé", Language::Irish)));
+    // The Room 101 check: a phrase with a number reads the number as Irish words.
+    CHECK(names(phonemize("Seomra 101", Language::Irish)) ==
+          names(phonemize("seomra céad a haon", Language::Irish)));
     CHECK(names(phonemize("ma\u00F1ana", Language::Spanish)) ==
           std::vector<std::string>({"m", "a", "\u0272", "a", "n", "a"}));
     CHECK(names(phonemize("zapato", Language::Spanish)) ==

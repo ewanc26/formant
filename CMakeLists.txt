@@ -147,6 +147,15 @@ configure_file(
     @ONLY
 )
 
+# Irish number words and exceptions lexicon (text front end v1) are embedded the same way.
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS data/language/irish_numbers.txt)
+file(READ data/language/irish_numbers.txt IRISH_NUMBER_BUILTIN_DATA)
+configure_file(
+    src/irish_data.h.in
+    ${CMAKE_CURRENT_BINARY_DIR}/generated/formant/irish_data.h
+    @ONLY
+)
+
 # #123: the demo song and scale tables are inspectable data, embedded so the
 # CLI keeps its no-runtime-dependency contract. User files are parsed with the
 # same versioned format and checksum rules.
