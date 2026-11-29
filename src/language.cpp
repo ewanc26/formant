@@ -1,7 +1,6 @@
 #include "language_internal.h"
 
 #include "formant/language_data.h"
-#include "formant/italian_data.h"
 
 #include <algorithm>
 #include <array>
@@ -1604,422 +1603,10 @@ std::vector<Phoneme> conlangPhonemes(std::string_view text,
     return result;
 }
 
-// ---------------------------------------------------------------------------
-// Italian (v1): orthography, penultimate stress with written accents and a
-// small stress lexicon, geminate consonants, and cardinals 0-9999. Dates,
-// times, currency and abbreviations are not handled yet.
-
-struct ItalianNumberTable {
-    std::array<std::string, 100> cardinal;
-    std::array<std::string, 10> hundreds; // index 1 is "cento"
-    std::string mille;
-    std::string mila;
-    std::map<std::string, unsigned> stress; // unaccented letters -> nucleus index
-};
-
-const ItalianNumberTable &italianNumberTable() {
-    static const ItalianNumberTable table = [] {
-        ItalianNumberTable parsed;
-        std::istringstream lines{std::string(detail::kBuiltinItalianNumberData)};
-        std::string line;
-        while (std::getline(lines, line)) {
-            if (line.empty() || line[0] == '#') {
-                continue;
-            }
-            std::istringstream fields(line);
-            std::string key;
-            fields >> key;
-            if (key == "stress") {
-                std::string word;
-                unsigned index = 0;
-                fields >> word >> index;
-                parsed.stress[word] = index;
-                continue;
-            }
-            if (key == "thousands") {
-                fields >> parsed.mila;
-                continue;
-            }
-            unsigned value = 0;
-            fields >> value;
-            if (key == "cardinal" && value < 100) {
-                std::getline(fields >> std::ws, parsed.cardinal[value]);
-            } else if (key == "hundred" && value >= 100 && value <= 900 && value % 100 == 0) {
-                std::getline(fields >> std::ws, parsed.hundreds[value / 100]);
-            } else if (key == "thousand" && value == 1000) {
-                std::getline(fields >> std::ws, parsed.mille);
-            }
-        }
-        for (unsigned n = 0; n < 100; ++n) {
-            if (parsed.cardinal[n].empty()) {
-                throw std::logic_error("italian_numbers: missing cardinal");
-            }
-        }
-        if (parsed.hundreds[1].empty() || parsed.mille.empty() || parsed.mila.empty()) {
-            throw std::logic_error("italian_numbers: missing hundreds or thousands");
-        }
-        return parsed;
-    }();
-    return table;
-}
-
-// Italian cardinal for 0-9999. Compounds are one word: "millecento", "duemilaventuno".
-std::string italianCardinal(unsigned value) {
-    const ItalianNumberTable &table = italianNumberTable();
-    if (value == 0) {
-        return table.cardinal[0];
-    }
-    const unsigned thousands = value / 1000;
-    const unsigned hundreds = (value / 100) % 10;
-    const unsigned rest = value % 100;
-    std::string text;
-    if (thousands == 1) {
-        text += table.mille;
-    } else if (thousands > 1) {
-        text += table.cardinal[thousands] + table.mila;
-    }
-    if (hundreds > 0) {
-        text += table.hundreds[hundreds];
-    }
-    if (rest > 0) {
-        text += table.cardinal[rest];
-    }
-    return text;
-}
-
-uint32_t italianBase(uint32_t cp) {
-    switch (cp) {
-    case 0xE0: // à
-        return 'a';
-    case 0xE8: // è
-    case 0xE9: // é
-        return 'e';
-    case 0xEC: // ì
-        return 'i';
-    case 0xF2: // ò
-    case 0xF3: // ó
-        return 'o';
-    case 0xF9: // ù
-        return 'u';
-    default:
-        return cp;
-    }
-}
-
-bool italianVowel(uint32_t cp) {
-    switch (italianBase(cp)) {
-    case 'a':
-    case 'e':
-    case 'i':
-    case 'o':
-    case 'u':
-        return true;
-    default:
-        return false;
-    }
-}
-
-bool italianAccented(uint32_t cp) {
-    return italianVowel(cp) && italianBase(cp) != cp;
-}
-
-enum class ItalianRole { Consonant, Nucleus, Glide, Silent };
-
-// Vowel quality: è and ò are open, é and ó are close; a bare e or o is open
-// when stressed and close otherwise, the usual default for Italian text.
-std::string italianVowelSymbol(uint32_t cp, bool stressed) {
-    switch (cp) {
-    case 0xE8: // è
-        return "ɛ";
-    case 0xE9: // é
-        return "e";
-    case 0xF2: // ò
-        return "ɔ";
-    case 0xF3: // ó
-        return "o";
-    }
-    switch (italianBase(cp)) {
-    case 'e':
-        return stressed ? "ɛ" : "e";
-    case 'o':
-        return stressed ? "ɔ" : "o";
-    default:
-        return std::string(1, static_cast<char>(italianBase(cp)));
-    }
-}
-
-std::string italianWordIpa(const std::vector<uint32_t> &word) {
-    const size_t count = word.size();
-    if (count == 0) {
-        return {};
-    }
-    const auto base = [&](size_t index) { return italianBase(word[index]); };
-    const auto vowelAt = [&](size_t index) {
-        return index < count && italianVowel(word[index]);
-    };
-
-    // Classify each vowel letter. An unaccented i or u beside another vowel is
-    // a glide. After c, g, sc and gli, an i before a vowel only marks the
-    // palatal sound, so it is silent (ciao, cielo, gli).
-    std::vector<ItalianRole> role(count, ItalianRole::Consonant);
-    for (size_t i = 0; i < count; ++i) {
-        if (!italianVowel(word[i])) {
-            continue;
-        }
-        const uint32_t b = base(i);
-        if (b == 'i' && !italianAccented(word[i]) && i > 0 && vowelAt(i + 1) &&
-            (base(i - 1) == 'c' || base(i - 1) == 'g' ||
-             (base(i - 1) == 'l' && i > 1 && base(i - 2) == 'g'))) {
-            role[i] = ItalianRole::Silent;
-        } else if ((b == 'i' || b == 'u') && !italianAccented(word[i]) &&
-                   ((i > 0 && vowelAt(i - 1)) || vowelAt(i + 1))) {
-            role[i] = ItalianRole::Glide;
-        } else {
-            role[i] = ItalianRole::Nucleus;
-        }
-    }
-
-    std::vector<size_t> nuclei;
-    for (size_t i = 0; i < count; ++i) {
-        if (role[i] == ItalianRole::Nucleus) {
-            nuclei.push_back(i);
-        }
-    }
-
-    // Stress: a written accent wins; then the lexicon; then penultimate.
-    size_t stressed = std::string::npos;
-    for (size_t k = 0; k < nuclei.size(); ++k) {
-        if (italianAccented(word[nuclei[k]])) {
-            stressed = k;
-        }
-    }
-    if (stressed == std::string::npos) {
-        std::string key;
-        for (uint32_t cp : word) {
-            key += static_cast<char>(italianBase(cp));
-        }
-        const auto &lexicon = italianNumberTable().stress;
-        const auto hit = lexicon.find(key);
-        if (hit != lexicon.end() && hit->second < nuclei.size()) {
-            stressed = hit->second;
-        } else if (nuclei.size() >= 2) {
-            stressed = nuclei.size() - 2;
-        } else if (nuclei.size() == 1) {
-            stressed = 0;
-        }
-    }
-    const size_t stressedPos =
-        stressed == std::string::npos ? std::string::npos : nuclei[stressed];
-
-    std::string ipa;
-    for (size_t i = 0; i < count; ++i) {
-        if (role[i] == ItalianRole::Silent) {
-            continue;
-        }
-        if (role[i] == ItalianRole::Glide) {
-            ipa += base(i) == 'i' ? "j" : "w";
-            continue;
-        }
-        if (role[i] == ItalianRole::Nucleus) {
-            if (i == stressedPos) {
-                ipa += "ˈ";
-            }
-            ipa += italianVowelSymbol(word[i], i == stressedPos);
-            continue;
-        }
-
-        const uint32_t cp = word[i];
-        const uint32_t next = i + 1 < count ? base(i + 1) : 0;
-        const uint32_t afterNext = i + 2 < count ? base(i + 2) : 0;
-        // A doubled consonant is a long consonant: "anno" -> a n n o with length.
-        const auto single = [&](const char *sound) {
-            ipa += sound;
-            if (i + 1 < count && word[i + 1] == cp) {
-                ipa += "ː";
-                ++i;
-            }
-        };
-        switch (cp) {
-        case 'c':
-            if (next == 'h') {
-                ipa += "k";
-                ++i;
-            } else if (next == 'c' && (afterNext == 'e' || afterNext == 'i')) {
-                // "cc" before e/i: a long palatal affricate ("accento").
-                ipa += "t͡ʃː";
-                ++i;
-            } else if (next == 'e' || next == 'i') {
-                ipa += "t͡ʃ";
-            } else {
-                single("k");
-            }
-            break;
-        case 'g':
-            if (next == 'h') {
-                ipa += "g";
-                ++i;
-            } else if (next == 'n') {
-                ipa += "ɲ";
-                ++i;
-            } else if (next == 'l' && afterNext == 'i') {
-                ipa += "ʎ";
-                ++i;
-            } else if (next == 'g' && (afterNext == 'e' || afterNext == 'i')) {
-                ipa += "d͡ʒː";
-                ++i;
-            } else if (next == 'e' || next == 'i') {
-                ipa += "d͡ʒ";
-            } else {
-                single("g");
-            }
-            break;
-        case 's':
-            if (next == 'c' && (afterNext == 'e' || afterNext == 'i')) {
-                ipa += "ʃ";
-                ++i;
-            } else if (next == 'c' && afterNext == 'h') {
-                ipa += "sk";
-                i += 2;
-            } else {
-                single("s");
-            }
-            break;
-        case 'z':
-            if (i + 1 < count && word[i + 1] == cp) {
-                ipa += "t͡sː";
-                ++i;
-            } else {
-                ipa += "t͡s";
-            }
-            break;
-        case 'h':
-            // Silent in Italian.
-            break;
-        case 'q':
-            ipa += "k";
-            break;
-        case 'x':
-            ipa += "ks";
-            break;
-        case 'j':
-        case 'y':
-            ipa += "j";
-            break;
-        case 'w':
-        case 'v':
-            ipa += "v";
-            break;
-        case 'b':
-        case 'd':
-        case 'f':
-        case 'k':
-        case 'l':
-        case 'm':
-        case 'n':
-        case 'p':
-        case 'r':
-        case 't':
-            single(std::string(1, static_cast<char>(cp)).c_str());
-            break;
-        default:
-            break;
-        }
-    }
-    return ipa;
-}
-
-std::vector<Phoneme> italianPhonemesCore(std::string_view text) {
-    std::vector<Phoneme> result;
-    std::vector<uint32_t> word;
-    size_t pos = 0;
-
-    const auto appendPause = [&](std::string_view name) {
-        if (const Phoneme *pause = findPhoneme(name)) {
-            result.push_back(*pause);
-        }
-    };
-    const auto appendGap = [&]() {
-        if (const Phoneme *gapPhoneme = findPhoneme("_")) {
-            Phoneme gap = *gapPhoneme;
-            gap.name = "|";
-            gap.duration = 0.035;
-            result.push_back(gap);
-        }
-    };
-    const auto flush = [&]() {
-        if (word.empty()) {
-            return;
-        }
-        bool allDigits = true;
-        for (uint32_t cp : word) {
-            allDigits = allDigits && isAsciiDigit(cp);
-        }
-        if (allDigits) {
-            // Numbers read as words: up to four digits as a cardinal, longer
-            // runs digit by digit.
-            std::string spelled;
-            if (word.size() <= 4 && (word.size() == 1 || word[0] != '0')) {
-                unsigned value = 0;
-                for (uint32_t cp : word) {
-                    value = value * 10 + static_cast<unsigned>(cp - '0');
-                }
-                spelled = italianCardinal(value);
-            } else {
-                for (uint32_t cp : word) {
-                    spelled += italianCardinal(static_cast<unsigned>(cp - '0')) + " ";
-                }
-            }
-            const std::vector<Phoneme> phonemes = italianPhonemesCore(spelled);
-            result.insert(result.end(), phonemes.begin(), phonemes.end());
-            appendGap();
-        } else {
-            const std::string ipa = italianWordIpa(word);
-            if (!ipa.empty()) {
-                const std::vector<Phoneme> phonemes = parseIpa(ipa);
-                result.insert(result.end(), phonemes.begin(), phonemes.end());
-                appendGap();
-            }
-        }
-        word.clear();
-    };
-
-    while (pos < text.size()) {
-        uint32_t cp = 0;
-        if (!decodeUtf8(text, pos, cp)) {
-            throw std::invalid_argument("invalid UTF-8 in text");
-        }
-        cp = lowerCodePoint(cp);
-        if (isWordCodePoint(cp)) {
-            word.push_back(cp);
-            continue;
-        }
-        flush();
-        if (cp == ',') {
-            appendPause(",");
-        } else if (cp == '?') {
-            appendPause("?");
-        } else if (cp == '!') {
-            appendPause("!");
-        } else if (cp == '.' || cp == ';' || cp == ':' || cp == 0x2026) {
-            appendPause(".");
-        }
-    }
-    flush();
-
-    while (!result.empty() && result.back().name == "|") {
-        result.pop_back();
-    }
-    return result;
-}
-
 } // namespace
 
 std::vector<Phoneme> phonemizeSpanish(std::string_view text) {
     return spanishPhonemes(text);
-}
-
-std::vector<Phoneme> phonemizeItalian(std::string_view text) {
-    return italianPhonemesCore(text);
 }
 
 std::string_view languageTag(Language language) {
@@ -2028,8 +1615,6 @@ std::string_view languageTag(Language language) {
         return "en";
     case Language::Spanish:
         return "es";
-    case Language::Italian:
-        return "it";
     }
     return "";
 }
@@ -2040,13 +1625,11 @@ std::string_view languageName(Language language) {
         return "English";
     case Language::Spanish:
         return "Spanish";
-    case Language::Italian:
-        return "Italian";
     }
     return "Unknown";
 }
 
-std::vector<std::string> languageTags() { return {"en", "es", "it"}; }
+std::vector<std::string> languageTags() { return {"en", "es"}; }
 
 Language languageFromTag(std::string_view tag) {
     const std::string lowered = asciiLower(tag);
@@ -2061,11 +1644,8 @@ Language languageFromTag(std::string_view tag) {
     if (primary == "es") {
         return Language::Spanish;
     }
-    if (primary == "it") {
-        return Language::Italian;
-    }
     throw std::invalid_argument("unsupported language tag: " +
-                                std::string(tag) + " (supported: en, es, it)");
+                                std::string(tag) + " (supported: en, es)");
 }
 
 std::vector<Phoneme> phonemize(std::string_view text, Language language) {
@@ -2074,8 +1654,6 @@ std::vector<Phoneme> phonemize(std::string_view text, Language language) {
         return phonemizeEnglish(text);
     case Language::Spanish:
         return phonemizeSpanish(text);
-    case Language::Italian:
-        return phonemizeItalian(text);
     }
     throw std::invalid_argument("unsupported language");
 }

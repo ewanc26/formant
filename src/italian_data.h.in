@@ -1,9 +1,0 @@
-#pragma once
-
-#include <string_view>
-
-// Generated from data/language/italian_numbers.txt by CMake. The number words
-// are data, not front-end code; embedding keeps the CLI dependency-free.
-namespace formant::detail {
-inline constexpr std::string_view kBuiltinItalianNumberData = R"ITALIANDATA(@ITALIAN_NUMBER_BUILTIN_DATA@)ITALIANDATA";
-} // namespace formant::detail

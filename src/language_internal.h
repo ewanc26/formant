@@ -13,6 +13,5 @@ namespace formant {
 // not changing the acoustic engine.
 std::vector<Phoneme> phonemizeEnglish(std::string_view text);
 std::vector<Phoneme> phonemizeSpanish(std::string_view text);
-std::vector<Phoneme> phonemizeItalian(std::string_view text);
 
 } // namespace formant
