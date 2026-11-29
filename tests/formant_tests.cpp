@@ -1636,6 +1636,89 @@ int main() {
           std::vector<std::string>({"p", "e", "\u027E", "o"}));
     CHECK(names(phonemize("llave", Language::Spanish)) ==
           std::vector<std::string>({"\u029D", "a", "b", "e"}));
+    // Standalone numbers up to 99 are read as Spanish cardinals; longer digit
+    // runs keep the digit-by-digit reading.
+    CHECK(names(phonemize("uno", Language::Spanish)) ==
+          names(phonemize("1", Language::Spanish)));
+    CHECK(names(phonemize("veintiuno", Language::Spanish)) ==
+          names(phonemize("21", Language::Spanish)));
+    CHECK(names(phonemize("treinta y uno", Language::Spanish)) ==
+          names(phonemize("31", Language::Spanish)));
+    CHECK(names(phonemize("cero", Language::Spanish)) ==
+          names(phonemize("0", Language::Spanish)));
+    CHECK(names(phonemize("cien", Language::Spanish)) ==
+          names(phonemize("100", Language::Spanish)));
+    CHECK(names(phonemize("ciento uno", Language::Spanish)) ==
+          names(phonemize("101", Language::Spanish)));
+    CHECK(names(phonemize("novecientos noventa y nueve", Language::Spanish)) ==
+          names(phonemize("999", Language::Spanish)));
+    CHECK(names(phonemize("doscientos", Language::Spanish)) ==
+          names(phonemize("200", Language::Spanish)));
+    // "3º" and "3ª" are ordinals (masculine and feminine).
+    CHECK(names(phonemize("3\u00BA", Language::Spanish)) ==
+          names(phonemize("tercero", Language::Spanish)));
+    CHECK(names(phonemize("3\u00AA", Language::Spanish)) ==
+          names(phonemize("tercera", Language::Spanish)));
+    // Four-digit numbers read as thousands, with a remainder if any.
+    CHECK(names(phonemize("mil", Language::Spanish)) ==
+          names(phonemize("1000", Language::Spanish)));
+    CHECK(names(phonemize("dos mil veintis\u00E9is", Language::Spanish)) ==
+          names(phonemize("2026", Language::Spanish)));
+    CHECK(names(phonemize("mil novecientos ochenta y cuatro", Language::Spanish)) ==
+          names(phonemize("1984", Language::Spanish)));
+    // A number before € is read with its unit; the apocope drops the final o
+    // of uno before the masculine plural.
+    CHECK(names(phonemize("5 \u20AC", Language::Spanish)) ==
+          names(phonemize("cinco euros", Language::Spanish)));
+    CHECK(names(phonemize("5\u20AC", Language::Spanish)) ==
+          names(phonemize("5 \u20AC", Language::Spanish)));
+    CHECK(names(phonemize("1 \u20AC", Language::Spanish)) ==
+          names(phonemize("un euro", Language::Spanish)));
+    CHECK(names(phonemize("21 \u20AC", Language::Spanish)) ==
+          names(phonemize("veinti\u00FAn euros", Language::Spanish)));
+    CHECK(names(phonemize("101 \u20AC", Language::Spanish)) ==
+          names(phonemize("ciento un euros", Language::Spanish)));
+    // A comma before the sign is a pause, not part of the price.
+    CHECK(names(phonemize("5, \u20AC", Language::Spanish)) !=
+          names(phonemize("cinco euros", Language::Spanish)));
+    // Day/month/year dates are spelled out; day 1 is "primero".
+    CHECK(names(phonemize("15/03/2026", Language::Spanish)) ==
+          names(phonemize("quince de marzo de dos mil veintis\u00E9is", Language::Spanish)));
+    CHECK(names(phonemize("1/1/2000", Language::Spanish)) ==
+          names(phonemize("primero de enero de dos mil", Language::Spanish)));
+    // Anything that is not a complete date keeps its slashes.
+    CHECK(names(phonemize("3/4", Language::Spanish)) !=
+          names(phonemize("tres de abril", Language::Spanish)));
+    // Clock times on the 12-hour clock; quarter and half hours have words.
+    CHECK(names(phonemize("3:30", Language::Spanish)) ==
+          names(phonemize("las tres y media", Language::Spanish)));
+    CHECK(names(phonemize("1:15", Language::Spanish)) ==
+          names(phonemize("la una y cuarto", Language::Spanish)));
+    CHECK(names(phonemize("10:05", Language::Spanish)) ==
+          names(phonemize("las diez y cinco", Language::Spanish)));
+    CHECK(names(phonemize("7:00", Language::Spanish)) ==
+          names(phonemize("las siete", Language::Spanish)));
+    // Hours outside 1-12 keep their colon and digits.
+    CHECK(names(phonemize("13:00", Language::Spanish)) !=
+          names(phonemize("las trece", Language::Spanish)));
+    // Whole-word abbreviations are read as their words, in any case.
+    CHECK(names(phonemize("Sr. Garc\u00EDa", Language::Spanish)) ==
+          names(phonemize("se\u00F1or Garc\u00EDa", Language::Spanish)));
+    CHECK(names(phonemize("DR. p\u00E9rez", Language::Spanish)) ==
+          names(phonemize("doctor p\u00E9rez", Language::Spanish)));
+    // Letters inside a longer word are not an abbreviation.
+    CHECK(names(phonemize("drama.", Language::Spanish)) !=
+          names(phonemize("doctora", Language::Spanish)));
+    // Dollars and pounds read like euros, before or after the number; a
+    // pound is feminine, so 21 becomes veintiuna and 1 becomes una libra.
+    CHECK(names(phonemize("$5", Language::Spanish)) ==
+          names(phonemize("cinco d\u00F3lares", Language::Spanish)));
+    CHECK(names(phonemize("21 $", Language::Spanish)) ==
+          names(phonemize("veinti\u00FAn d\u00F3lares", Language::Spanish)));
+    CHECK(names(phonemize("\u00A31", Language::Spanish)) ==
+          names(phonemize("una libra", Language::Spanish)));
+    CHECK(names(phonemize("21\u00A3", Language::Spanish)) ==
+          names(phonemize("veintiuna libras", Language::Spanish)));
     // Italian (v1): tags, orthography, stress and cardinal numbers.
     CHECK(languageTag(Language::Italian) == "it");
     CHECK(languageName(Language::Italian) == "Italian");
@@ -1712,10 +1795,10 @@ int main() {
         CHECK(contains(names(question), "t"));
         CHECK(contains(names(question), "a"));
     }
-    // Digits are read in Spanish, one word at a time.
+    // Three-digit numbers are read as Spanish cardinals ("123" -> ciento
+    // veintitrés), not digit by digit.
     CHECK(names(phonemize("123", Language::Spanish)) ==
-          std::vector<std::string>(
-              {"u", "n", "o", "d", "o", "s", "t", "\u027E", "e", "s"}));
+          names(phonemize("ciento veintitr\u00E9s", Language::Spanish)));
     // The language-aware convenience overload uses the shared synthesis path.
     CHECK(peak(synthesizeText("hola", Language::Spanish, voicePreset("neutral"),
                               8000)) > 0.2);

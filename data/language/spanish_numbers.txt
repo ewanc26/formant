@@ -1,0 +1,181 @@
+# Built-in Spanish number words (text normalisation, #103).
+#
+# Version 1. Each line gives a spelling for a number; the spelling is the rest
+# of the line, so multi-word forms such as "treinta y uno" are kept whole.
+# A user table would layer over these by key, without a rebuild.
+
+schema 1
+name formant-builtin
+author Formant contributors
+description Spanish cardinal and ordinal words
+license AGPL-3.0-or-later
+version 1.0.0
+
+# cardinal VALUE WORDS (0-99)
+cardinal 0 cero
+cardinal 1 uno
+cardinal 2 dos
+cardinal 3 tres
+cardinal 4 cuatro
+cardinal 5 cinco
+cardinal 6 seis
+cardinal 7 siete
+cardinal 8 ocho
+cardinal 9 nueve
+cardinal 10 diez
+cardinal 11 once
+cardinal 12 doce
+cardinal 13 trece
+cardinal 14 catorce
+cardinal 15 quince
+cardinal 16 dieciséis
+cardinal 17 diecisiete
+cardinal 18 dieciocho
+cardinal 19 diecinueve
+cardinal 20 veinte
+cardinal 21 veintiuno
+cardinal 22 veintidós
+cardinal 23 veintitrés
+cardinal 24 veinticuatro
+cardinal 25 veinticinco
+cardinal 26 veintiséis
+cardinal 27 veintisiete
+cardinal 28 veintiocho
+cardinal 29 veintinueve
+cardinal 30 treinta
+cardinal 31 treinta y uno
+cardinal 32 treinta y dos
+cardinal 33 treinta y tres
+cardinal 34 treinta y cuatro
+cardinal 35 treinta y cinco
+cardinal 36 treinta y seis
+cardinal 37 treinta y siete
+cardinal 38 treinta y ocho
+cardinal 39 treinta y nueve
+cardinal 40 cuarenta
+cardinal 41 cuarenta y uno
+cardinal 42 cuarenta y dos
+cardinal 43 cuarenta y tres
+cardinal 44 cuarenta y cuatro
+cardinal 45 cuarenta y cinco
+cardinal 46 cuarenta y seis
+cardinal 47 cuarenta y siete
+cardinal 48 cuarenta y ocho
+cardinal 49 cuarenta y nueve
+cardinal 50 cincuenta
+cardinal 51 cincuenta y uno
+cardinal 52 cincuenta y dos
+cardinal 53 cincuenta y tres
+cardinal 54 cincuenta y cuatro
+cardinal 55 cincuenta y cinco
+cardinal 56 cincuenta y seis
+cardinal 57 cincuenta y siete
+cardinal 58 cincuenta y ocho
+cardinal 59 cincuenta y nueve
+cardinal 60 sesenta
+cardinal 61 sesenta y uno
+cardinal 62 sesenta y dos
+cardinal 63 sesenta y tres
+cardinal 64 sesenta y cuatro
+cardinal 65 sesenta y cinco
+cardinal 66 sesenta y seis
+cardinal 67 sesenta y siete
+cardinal 68 sesenta y ocho
+cardinal 69 sesenta y nueve
+cardinal 70 setenta
+cardinal 71 setenta y uno
+cardinal 72 setenta y dos
+cardinal 73 setenta y tres
+cardinal 74 setenta y cuatro
+cardinal 75 setenta y cinco
+cardinal 76 setenta y seis
+cardinal 77 setenta y siete
+cardinal 78 setenta y ocho
+cardinal 79 setenta y nueve
+cardinal 80 ochenta
+cardinal 81 ochenta y uno
+cardinal 82 ochenta y dos
+cardinal 83 ochenta y tres
+cardinal 84 ochenta y cuatro
+cardinal 85 ochenta y cinco
+cardinal 86 ochenta y seis
+cardinal 87 ochenta y siete
+cardinal 88 ochenta y ocho
+cardinal 89 ochenta y nueve
+cardinal 90 noventa
+cardinal 91 noventa y uno
+cardinal 92 noventa y dos
+cardinal 93 noventa y tres
+cardinal 94 noventa y cuatro
+cardinal 95 noventa y cinco
+cardinal 96 noventa y seis
+cardinal 97 noventa y siete
+cardinal 98 noventa y ocho
+cardinal 99 noventa y nueve
+
+# hundred H WORDS: H=100 is exact 100 (cien); H=101 is the prefix before a
+# remainder in 101-199 (ciento); H=200..900 are the doscientos... prefixes.
+hundred 100 cien
+hundred 101 ciento
+hundred 200 doscientos
+hundred 300 trescientos
+hundred 400 cuatrocientos
+hundred 500 quinientos
+hundred 600 seiscientos
+hundred 700 setecientos
+hundred 800 ochocientos
+hundred 900 novecientos
+
+# thousand 1000 WORDS: the word for 1000 (mil). 2000-9000 are the cardinal of
+# the thousands digit followed by mil; 1000-9999 is read with a remainder.
+thousand 1000 mil
+
+# month N NAME: month names for day/month/year dates (15/03/2026).
+month 1 enero
+month 2 febrero
+month 3 marzo
+month 4 abril
+month 5 mayo
+month 6 junio
+month 7 julio
+month 8 agosto
+month 9 septiembre
+month 10 octubre
+month 11 noviembre
+month 12 diciembre
+
+# time NAME WORDS: the clock words for H:MM times (3:30 -> las tres y media).
+# quarter and half are the minute words for :15 and :30; hour-one is 1 o'clock.
+time quarter cuarto
+time half media
+time hour-one la una
+
+# abbreviation KEY WORDS: a written abbreviation with its dot, in lower case,
+# and what it is read as. Matched case-insensitively as a whole word.
+abbreviation sr. señor
+abbreviation sra. señora
+abbreviation srta. señorita
+abbreviation dr. doctor
+abbreviation dra. doctora
+abbreviation ud. usted
+abbreviation uds. ustedes
+abbreviation etc. etcétera
+
+# currency SIGN SINGULAR PLURAL GENDER: the unit read with a number before or
+# after its sign. GENDER (masculine or feminine) sets the apocope: veintiún
+# dólares, veintiuna libras.
+currency € euro euros masculine
+currency $ dólar dólares masculine
+currency £ libra libras feminine
+
+# ordinal VALUE MASCULINE FEMININE (1-10)
+ordinal 1 primero primera
+ordinal 2 segundo segunda
+ordinal 3 tercero tercera
+ordinal 4 cuarto cuarta
+ordinal 5 quinto quinta
+ordinal 6 sexto sexta
+ordinal 7 séptimo séptima
+ordinal 8 octavo octava
+ordinal 9 noveno novena
+ordinal 10 décimo décima

@@ -1,12 +1,15 @@
 #include "language_internal.h"
 
+#include "formant/italian_data.h"
+#include "formant/language_data.h"
+
 #include <algorithm>
 #include <array>
+#include <map>
 #include <cctype>
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
-#include <map>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -14,7 +17,6 @@
 #include <utility>
 #include <vector>
 
-#include "formant/italian_data.h"
 #include "formant/ipa.h"
 #include "formant/language.h"
 
@@ -433,7 +435,341 @@ std::string spanishWordIpa(const std::vector<uint32_t> &word) {
     return ipa;
 }
 
-std::vector<Phoneme> spanishPhonemes(std::string_view text) {
+std::vector<Phoneme> spanishPhonemes(std::string_view text);
+
+// Spanish number words come from data/language/spanish_numbers.txt, embedded
+// at configure time. The table is parsed once into an immutable value.
+struct SpanishNumberTable {
+    std::array<std::string, 100> cardinal;
+    std::array<std::string, 10> hundreds; // index 1 holds the "ciento" prefix
+    std::string hundredExact;             // 100 -> cien
+    std::string thousand;                 // 1000 -> mil
+    std::array<std::string, 13> months; // index 1-12
+    std::map<std::string, std::string> abbreviations; // lower-case key -> words
+    std::string timeQuarter;
+    std::string timeHalf;
+    std::string timeHourOne;
+    struct Currency {
+        std::string singular;
+        std::string plural;
+        bool feminine = false;
+    };
+    std::map<uint32_t, Currency> currencies; // sign code point -> unit
+    std::array<std::string, 11> ordinalMasculine;
+    std::array<std::string, 11> ordinalFeminine;
+};
+
+const SpanishNumberTable &spanishNumberTable() {
+    static const SpanishNumberTable table = [] {
+        SpanishNumberTable parsed;
+        std::istringstream lines{std::string(detail::kBuiltinSpanishNumberData)};
+        std::string line;
+        while (std::getline(lines, line)) {
+            if (line.empty() || line[0] == '#') {
+                continue;
+            }
+            std::istringstream fields(line);
+            std::string key;
+            unsigned value = 0;
+            fields >> key;
+            if (key == "abbreviation") {
+                std::string written;
+                std::string words;
+                fields >> written;
+                std::getline(fields >> std::ws, words);
+                parsed.abbreviations[written] = words;
+                continue;
+            }
+            if (key == "time") {
+                std::string name;
+                std::string words;
+                fields >> name;
+                std::getline(fields >> std::ws, words);
+                if (name == "quarter") {
+                    parsed.timeQuarter = words;
+                } else if (name == "half") {
+                    parsed.timeHalf = words;
+                } else if (name == "hour-one") {
+                    parsed.timeHourOne = words;
+                }
+                continue;
+            }
+            if (key == "currency") {
+                // "currency SIGN SINGULAR PLURAL GENDER" has no number.
+                std::string sign;
+                SpanishNumberTable::Currency unit;
+                std::string gender;
+                fields >> sign >> unit.singular >> unit.plural >> gender;
+                uint32_t code = 0;
+                size_t at = 0;
+                if (!sign.empty() && decodeUtf8(sign, at, code)) {
+                    unit.feminine = gender == "feminine";
+                    parsed.currencies[code] = unit;
+                }
+                continue;
+            }
+            fields >> value;
+            if (key == "month" && value >= 1 && value <= 12) {
+                std::getline(fields >> std::ws, parsed.months[value]);
+            } else if (key == "cardinal" && value < 100) {
+                std::string words;
+                std::getline(fields >> std::ws, words);
+                parsed.cardinal[value] = words;
+            } else if (key == "hundred" && value == 100) {
+                std::getline(fields >> std::ws, parsed.hundredExact);
+            } else if (key == "hundred" && value >= 101 && value <= 900 &&
+                       value % 100 == 1) {
+                std::getline(fields >> std::ws, parsed.hundreds[1]);
+            } else if (key == "hundred" && value >= 200 && value <= 900 &&
+                       value % 100 == 0) {
+                std::getline(fields >> std::ws, parsed.hundreds[value / 100]);
+            } else if (key == "thousand" && value == 1000) {
+                std::getline(fields >> std::ws, parsed.thousand);
+            } else if (key == "ordinal" && value >= 1 && value <= 10) {
+                std::string masculine;
+                std::string feminine;
+                fields >> masculine >> feminine;
+                parsed.ordinalMasculine[value] = masculine;
+                parsed.ordinalFeminine[value] = feminine;
+            }
+        }
+        for (unsigned n = 0; n < 100; ++n) {
+            if (parsed.cardinal[n].empty()) {
+                throw std::logic_error("spanish_numbers: missing cardinal");
+            }
+        }
+        return parsed;
+    }();
+    return table;
+}
+
+// Castilian cardinal for 0-9999. Thousands read as "mil" (1000) or "N mil"
+// (2000-9000) before a 0-999 remainder. Hundreds use "cien" for exactly 100,
+// "ciento" before a remainder for 101-199, and the doscientos... forms otherwise.
+std::string spanishCardinal(unsigned value) {
+    const SpanishNumberTable &table = spanishNumberTable();
+    if (value >= 1000) {
+        const unsigned th = value / 1000;
+        const unsigned rest = value % 1000;
+        std::string text = th == 1 ? table.thousand
+                                   : spanishCardinal(th) + " " + table.thousand;
+        if (rest != 0) {
+            text += " ";
+            text += spanishCardinal(rest);
+        }
+        return text;
+    }
+    const unsigned h = value / 100;
+    const unsigned r = value % 100;
+    if (h == 0) {
+        return table.cardinal[r];
+    }
+    std::string text;
+    if (h == 1) {
+        text = r == 0 ? table.hundredExact : table.hundreds[1];
+    } else {
+        text = table.hundreds[h];
+    }
+    if (r != 0) {
+        text += " ";
+        text += table.cardinal[r];
+    }
+    return text;
+}
+
+// A number with a currency unit: "un euro", "veintiún dólares" and, for a
+// feminine unit, "veintiuna libras" and "una libra". The apocope drops the
+// final o of uno before the noun.
+std::string spanishCurrencyPhrase(unsigned value, const SpanishNumberTable::Currency &unit) {
+    if (value == 1) {
+        return std::string(unit.feminine ? "una " : "un ") + unit.singular;
+    }
+    std::string number = spanishCardinal(value);
+    constexpr std::string_view veintiuno = "veintiuno";
+    constexpr std::string_view uno = " uno";
+    if (number.size() >= veintiuno.size() &&
+        number.compare(number.size() - veintiuno.size(), veintiuno.size(), veintiuno) == 0) {
+        number.replace(number.size() - veintiuno.size(), veintiuno.size(),
+                       unit.feminine ? "veintiuna" : "veintiún");
+    } else if (number.size() >= uno.size() &&
+               number.compare(number.size() - uno.size(), uno.size(), uno) == 0) {
+        number.replace(number.size() - uno.size(), uno.size(),
+                       unit.feminine ? " una" : " un");
+    }
+    return number + " " + unit.plural;
+}
+
+// A standalone run of up to four ASCII digits is read as a Spanish cardinal
+// ("21" -> veintiuno, "1984" -> mil novecientos ochenta y cuatro). Runs with a
+// leading zero and longer runs keep the digit-by-digit reading.
+bool spanishCardinalValue(const std::vector<uint32_t> &word, unsigned &value) {
+    if (word.empty() || word.size() > 4) {
+        return false;
+    }
+    if (word.size() > 1 && word[0] == '0') {
+        return false;
+    }
+    value = 0;
+    for (uint32_t cp : word) {
+        if (!isAsciiDigit(cp)) {
+            return false;
+        }
+        value = value * 10 + static_cast<unsigned>(cp - '0');
+    }
+    return true;
+}
+
+// Spanish ordinals 1-10. A number followed by º or ª is read as an ordinal;
+// anything else falls back to the cardinal or digit reading.
+std::string_view spanishOrdinal(unsigned value, bool feminine) {
+    const SpanishNumberTable &table = spanishNumberTable();
+    return feminine ? table.ordinalFeminine[value] : table.ordinalMasculine[value];
+}
+
+// Whole-word abbreviations from the data table ("Sr." -> señor). A run of ASCII
+// letters followed by a dot is replaced when its lower-case form, with the dot,
+// is in the table. Other text, including letters inside longer words, is kept.
+std::string expandSpanishAbbreviations(std::string_view text) {
+    const auto isLetter = [](char c) {
+        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
+    };
+    const auto &table = spanishNumberTable().abbreviations;
+    std::string out;
+    size_t i = 0;
+    while (i < text.size()) {
+        const bool startsWord = isLetter(text[i]) && (i == 0 || !isLetter(text[i - 1]));
+        if (startsWord) {
+            size_t end = i;
+            std::string key;
+            while (end < text.size() && isLetter(text[end])) {
+                key += static_cast<char>(text[end] >= 'A' && text[end] <= 'Z'
+                                             ? text[end] - 'A' + 'a'
+                                             : text[end]);
+                ++end;
+            }
+            if (end < text.size() && text[end] == '.') {
+                key += '.';
+                const auto hit = table.find(key);
+                // An abbreviation ends at its dot: "Sr." matches, "Sr.a" does not
+                // when the letter after the dot starts a longer token.
+                if (hit != table.end()) {
+                    out += hit->second;
+                    i = end + 1;
+                    continue;
+                }
+            }
+        }
+        out += text[i];
+        ++i;
+    }
+    return out;
+}
+
+// H:MM clock times on the 12-hour clock ("3:30" -> las tres y media). Hours
+// 1-12 and two-digit minutes are rewritten; ":15" and ":30" use cuarto and
+// media; other minutes are read as cardinals. Anything else keeps its colon.
+std::string expandSpanishTimes(std::string_view text) {
+    const SpanishNumberTable &table = spanishNumberTable();
+    const auto isDigit = [](char c) { return c >= '0' && c <= '9'; };
+    std::string out;
+    size_t i = 0;
+    while (i < text.size()) {
+        if (isDigit(text[i]) && (i == 0 || !isDigit(text[i - 1]))) {
+            size_t p = i;
+            unsigned hour = 0;
+            size_t hourDigits = 0;
+            while (p < text.size() && isDigit(text[p]) && hourDigits < 3) {
+                hour = hour * 10 + static_cast<unsigned>(text[p] - '0');
+                ++hourDigits;
+                ++p;
+            }
+            bool ok = hourDigits >= 1 && hourDigits <= 2 && p + 2 < text.size() &&
+                      text[p] == ':' && isDigit(text[p + 1]) && isDigit(text[p + 2]) &&
+                      (p + 3 == text.size() || !isDigit(text[p + 3]));
+            if (ok && hour >= 1 && hour <= 12) {
+                const unsigned minute = static_cast<unsigned>(
+                    (text[p + 1] - '0') * 10 + (text[p + 2] - '0'));
+                if (minute <= 59) {
+                    std::string phrase = hour == 1 ? table.timeHourOne
+                                                   : "las " + spanishCardinal(hour);
+                    if (minute == 15) {
+                        phrase += " y " + table.timeQuarter;
+                    } else if (minute == 30) {
+                        phrase += " y " + table.timeHalf;
+                    } else if (minute != 0) {
+                        phrase += " y " + spanishCardinal(minute);
+                    }
+                    out += phrase;
+                    i = p + 3;
+                    continue;
+                }
+            }
+        }
+        out += text[i];
+        ++i;
+    }
+    return out;
+}
+
+// Day/month/year dates ("15/03/2026") are spelled before the word loop:
+// "quince de marzo de dos mil veintiséis". Day 1 is "primero". Only a complete
+// d/m/yyyy with a day 1-31, a month 1-12 and a four-digit year is rewritten; any
+// other slash is left alone.
+std::string expandSpanishDates(std::string_view text) {
+    const SpanishNumberTable &table = spanishNumberTable();
+    const auto isDigit = [](char c) { return c >= '0' && c <= '9'; };
+    std::string out;
+    size_t i = 0;
+    while (i < text.size()) {
+        const bool startsNumber =
+            isDigit(text[i]) && (i == 0 || !isDigit(text[i - 1]));
+        if (startsNumber) {
+            size_t p = i;
+            unsigned day = 0;
+            unsigned month = 0;
+            unsigned year = 0;
+            size_t dayDigits = 0;
+            while (p < text.size() && isDigit(text[p]) && dayDigits < 3) {
+                day = day * 10 + static_cast<unsigned>(text[p] - '0');
+                ++dayDigits;
+                ++p;
+            }
+            bool ok = dayDigits >= 1 && dayDigits <= 2 && p < text.size() && text[p] == '/';
+            size_t monthDigits = 0;
+            if (ok) {
+                ++p;
+                while (p < text.size() && isDigit(text[p]) && monthDigits < 3) {
+                    month = month * 10 + static_cast<unsigned>(text[p] - '0');
+                    ++monthDigits;
+                    ++p;
+                }
+                ok = monthDigits >= 1 && monthDigits <= 2 && p < text.size() && text[p] == '/';
+            }
+            size_t yearDigits = 0;
+            if (ok) {
+                ++p;
+                while (p < text.size() && isDigit(text[p]) && yearDigits < 5) {
+                    year = year * 10 + static_cast<unsigned>(text[p] - '0');
+                    ++yearDigits;
+                    ++p;
+                }
+                ok = yearDigits == 4 && (p == text.size() || !isDigit(text[p])) &&
+                     day >= 1 && day <= 31 && month >= 1 && month <= 12;
+            }
+            if (ok) {
+                out += day == 1 ? std::string("primero") : spanishCardinal(day);
+                out += " de " + table.months[month] + " de " + spanishCardinal(year);
+                i = p;
+                continue;
+            }
+        }
+        out += text[i];
+        ++i;
+    }
+    return out;
+}
+
+std::vector<Phoneme> spanishPhonemesCore(std::string_view text) {
     std::vector<Phoneme> result;
     std::vector<uint32_t> word;
     size_t pos = 0;
@@ -446,6 +782,22 @@ std::vector<Phoneme> spanishPhonemes(std::string_view text) {
 
     const auto flush = [&]() {
         if (word.empty()) {
+            return;
+        }
+        unsigned value = 0;
+        if (spanishCardinalValue(word, value)) {
+            // Re-enter the front end on the spelled-out words; they contain no
+            // digits, so this cannot recurse back here.
+            const std::vector<Phoneme> spelled =
+                spanishPhonemes(spanishCardinal(value));
+            result.insert(result.end(), spelled.begin(), spelled.end());
+            if (const Phoneme *gapPhoneme = findPhoneme("_")) {
+                Phoneme gap = *gapPhoneme;
+                gap.name = "|";
+                gap.duration = 0.035;
+                result.push_back(gap);
+            }
+            word.clear();
             return;
         }
         const std::string ipa = spanishWordIpa(word);
@@ -472,6 +824,86 @@ std::vector<Phoneme> spanishPhonemes(std::string_view text) {
             word.push_back(cp);
             continue;
         }
+        unsigned amount = 0;
+        const auto &currencies = spanishNumberTable().currencies;
+        if (spanishCardinalValue(word, amount) &&
+            (cp == ' ' || currencies.count(cp) != 0)) {
+            // "5 €", "5€" and "5 $": the sign follows, after optional spaces.
+            // Only a space or the sign itself can lead to it, so "5, €" keeps
+            // its pause.
+            size_t signPos = pos;
+            if (cp == ' ') {
+                while (signPos < text.size() && text[signPos] == ' ') {
+                    ++signPos;
+                }
+            }
+            const SpanishNumberTable::Currency *unit = nullptr;
+            if (currencies.count(cp) != 0) {
+                unit = &currencies.at(cp);
+            } else if (signPos < text.size()) {
+                size_t probe = signPos;
+                uint32_t sign = 0;
+                if (decodeUtf8(text, probe, sign) && currencies.count(sign) != 0) {
+                    unit = &currencies.at(sign);
+                    pos = probe;
+                }
+            }
+            if (unit != nullptr) {
+                word.clear();
+                const std::vector<Phoneme> spelled =
+                    spanishPhonemes(spanishCurrencyPhrase(amount, *unit));
+                result.insert(result.end(), spelled.begin(), spelled.end());
+                if (const Phoneme *gapPhoneme = findPhoneme("_")) {
+                    Phoneme gap = *gapPhoneme;
+                    gap.name = "|";
+                    gap.duration = 0.035;
+                    result.push_back(gap);
+                }
+                continue;
+            }
+        }
+        // A sign before the number: "€5", "$5", "£5". Only at the start of a
+        // word, and only for a number of up to four digits without a leading zero.
+        if (word.empty() && currencies.count(cp) != 0) {
+            size_t digitsEnd = pos;
+            std::vector<uint32_t> digits;
+            while (digitsEnd < text.size() && text[digitsEnd] >= '0' && text[digitsEnd] <= '9' &&
+                   digits.size() < 5) {
+                digits.push_back(static_cast<uint32_t>(text[digitsEnd]));
+                ++digitsEnd;
+            }
+            const bool endsNumber =
+                digitsEnd == text.size() || !(text[digitsEnd] >= '0' && text[digitsEnd] <= '9');
+            if (endsNumber && spanishCardinalValue(digits, amount)) {
+                pos = digitsEnd;
+                const std::vector<Phoneme> spelled =
+                    spanishPhonemes(spanishCurrencyPhrase(amount, currencies.at(cp)));
+                result.insert(result.end(), spelled.begin(), spelled.end());
+                if (const Phoneme *gapPhoneme = findPhoneme("_")) {
+                    Phoneme gap = *gapPhoneme;
+                    gap.name = "|";
+                    gap.duration = 0.035;
+                    result.push_back(gap);
+                }
+                continue;
+            }
+        }
+        unsigned ordinal = 0;
+        if ((cp == 0x00BA || cp == 0x00AA) && spanishCardinalValue(word, ordinal) &&
+            ordinal >= 1 && ordinal <= 10) {
+            // "3º" / "3ª": the ordinal word replaces the digits and the mark.
+            const std::vector<Phoneme> spelled = spanishPhonemes(
+                spanishOrdinal(ordinal, cp == 0x00AA));
+            result.insert(result.end(), spelled.begin(), spelled.end());
+            if (const Phoneme *gapPhoneme = findPhoneme("_")) {
+                Phoneme gap = *gapPhoneme;
+                gap.name = "|";
+                gap.duration = 0.035;
+                result.push_back(gap);
+            }
+            word.clear();
+            continue;
+        }
         flush();
         if (cp == ',') {
             appendPause(",");
@@ -490,6 +922,11 @@ std::vector<Phoneme> spanishPhonemes(std::string_view text) {
         result.pop_back();
     }
     return result;
+}
+
+std::vector<Phoneme> spanishPhonemes(std::string_view text) {
+    return spanishPhonemesCore(
+        expandSpanishTimes(expandSpanishDates(expandSpanishAbbreviations(text))));
 }
 
 // ---------------------------------------------------------------------------
