@@ -442,6 +442,8 @@ struct SpanishNumberTable {
     std::array<std::string, 10> hundreds; // index 1 holds the "ciento" prefix
     std::string hundredExact;             // 100 -> cien
     std::string thousand;                 // 1000 -> mil
+    std::string euroSingular;
+    std::string euroPlural;
     std::array<std::string, 11> ordinalMasculine;
     std::array<std::string, 11> ordinalFeminine;
 };
@@ -458,7 +460,13 @@ const SpanishNumberTable &spanishNumberTable() {
             std::istringstream fields(line);
             std::string key;
             unsigned value = 0;
-            fields >> key >> value;
+            fields >> key;
+            if (key == "euro") {
+                // "euro SINGULAR PLURAL" has no number: two words follow the key.
+                fields >> parsed.euroSingular >> parsed.euroPlural;
+                continue;
+            }
+            fields >> value;
             if (key == "cardinal" && value < 100) {
                 std::string words;
                 std::getline(fields >> std::ws, words);
@@ -523,6 +531,26 @@ std::string spanishCardinal(unsigned value) {
         text += table.cardinal[r];
     }
     return text;
+}
+
+// "N €" reads as the number, the unit and the apocope rule: "un euro" for 1,
+// "veintiún euros" and "treinta y un euros" before the masculine plural.
+std::string spanishEuroPhrase(unsigned value) {
+    const SpanishNumberTable &table = spanishNumberTable();
+    if (value == 1) {
+        return "un " + table.euroSingular;
+    }
+    std::string number = spanishCardinal(value);
+    constexpr std::string_view veintiuno = "veintiuno";
+    constexpr std::string_view uno = " uno";
+    if (number.size() >= veintiuno.size() &&
+        number.compare(number.size() - veintiuno.size(), veintiuno.size(), veintiuno) == 0) {
+        number.replace(number.size() - veintiuno.size(), veintiuno.size(), "veintiún");
+    } else if (number.size() >= uno.size() &&
+               number.compare(number.size() - uno.size(), uno.size(), uno) == 0) {
+        number.replace(number.size() - uno.size(), uno.size(), " un");
+    }
+    return number + " " + table.euroPlural;
 }
 
 // A standalone run of up to four ASCII digits is read as a Spanish cardinal
@@ -606,6 +634,39 @@ std::vector<Phoneme> spanishPhonemes(std::string_view text) {
         if (isWordCodePoint(cp)) {
             word.push_back(cp);
             continue;
+        }
+        unsigned euroValue = 0;
+        if ((cp == ' ' || cp == 0x20AC) && spanishCardinalValue(word, euroValue)) {
+            // "5 €" and "5€": the sign may follow after spaces. Only a space
+            // or the sign itself can lead to it, so "5, €" keeps its pause.
+            size_t signPos = pos;
+            if (cp == ' ') {
+                while (signPos < text.size() && text[signPos] == ' ') {
+                    ++signPos;
+                }
+            }
+            uint32_t sign = cp;
+            bool hasSign = cp == 0x20AC;
+            if (!hasSign && signPos < text.size()) {
+                size_t probe = signPos;
+                hasSign = decodeUtf8(text, probe, sign) && sign == 0x20AC;
+                if (hasSign) {
+                    pos = probe;
+                }
+            }
+            if (hasSign) {
+                word.clear();
+                const std::vector<Phoneme> spelled =
+                    spanishPhonemes(spanishEuroPhrase(euroValue));
+                result.insert(result.end(), spelled.begin(), spelled.end());
+                if (const Phoneme *gapPhoneme = findPhoneme("_")) {
+                    Phoneme gap = *gapPhoneme;
+                    gap.name = "|";
+                    gap.duration = 0.035;
+                    result.push_back(gap);
+                }
+                continue;
+            }
         }
         unsigned ordinal = 0;
         if ((cp == 0x00BA || cp == 0x00AA) && spanishCardinalValue(word, ordinal) &&

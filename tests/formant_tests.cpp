@@ -1666,6 +1666,21 @@ int main() {
           names(phonemize("2026", Language::Spanish)));
     CHECK(names(phonemize("mil novecientos ochenta y cuatro", Language::Spanish)) ==
           names(phonemize("1984", Language::Spanish)));
+    // A number before € is read with its unit; the apocope drops the final o
+    // of uno before the masculine plural.
+    CHECK(names(phonemize("5 \u20AC", Language::Spanish)) ==
+          names(phonemize("cinco euros", Language::Spanish)));
+    CHECK(names(phonemize("5\u20AC", Language::Spanish)) ==
+          names(phonemize("5 \u20AC", Language::Spanish)));
+    CHECK(names(phonemize("1 \u20AC", Language::Spanish)) ==
+          names(phonemize("un euro", Language::Spanish)));
+    CHECK(names(phonemize("21 \u20AC", Language::Spanish)) ==
+          names(phonemize("veinti\u00FAn euros", Language::Spanish)));
+    CHECK(names(phonemize("101 \u20AC", Language::Spanish)) ==
+          names(phonemize("ciento un euros", Language::Spanish)));
+    // A comma before the sign is a pause, not part of the price.
+    CHECK(names(phonemize("5, \u20AC", Language::Spanish)) !=
+          names(phonemize("cinco euros", Language::Spanish)));
     CHECK(names(phonemize("ma\u00F1ana", Language::Spanish)) ==
           std::vector<std::string>({"m", "a", "\u0272", "a", "n", "a"}));
     CHECK(names(phonemize("zapato", Language::Spanish)) ==
