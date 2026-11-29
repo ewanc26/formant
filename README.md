@@ -263,7 +263,7 @@ Text input is language-tagged. IPA, X-SAMPA and bracketed phonemes bypass the te
 | Tag | Language | Front end |
 |-----|----------|-----------|
 | `en` | English | Small lexicon plus English letter rules (default) |
-| `es` | Spanish (Castilian) | Rule-based G2P with orthographic stress; standalone numbers 0–999 are read as cardinal words (`21` → *veintiuno*, `101` → *ciento uno*), longer digit runs are read digit by digit |
+| `es` | Spanish (Castilian) | Rule-based G2P with orthographic stress; standalone numbers 0–999 are read as cardinal words (`21` → *veintiuno*, `101` → *ciento uno*), `3º`/`3ª` are read as ordinals (1–10), longer digit runs are read digit by digit |
 
 ```sh
 build/formant --lang es --text "Hola, mundo." --output hola.wav
