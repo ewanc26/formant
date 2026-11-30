@@ -4,12 +4,17 @@
 # with spaces: 101 is "céad a haon". Composed hundreds and thousands use the
 # multiplier words below, with the lenition or eclipsis the multiplier takes.
 #
-# Sources: a web search gave the tens pattern (tens + a + unit; multiplier before
-# céad/míle). The tens 20-90 (fiche, tríocha, daichead, caoga, seasca, seachtó,
-# ochtó, nócha) and céad/míle were checked against https://ling-app.com/blog/irish-numbers/.
-# The hundreds and thousands multiplier forms (dhá chéad, seacht gcéad, dhá
-# mhíle) are NOT verified against a fetched source; a search snippet described
-# the pattern and disagreed on seacht chéad versus seacht gcéad.
+# Sources: the tens (20-90) and céad/míle were checked against
+# https://ling-app.com/blog/irish-numbers/. Hundreds and thousands were checked
+# against focloir.ie (https://www.focloir.ie/en/dictionary/ei/hundred and
+# .../ei/thousand): dhá chéad, ceithre chéad, ocht gcéad (in "ocht gcéad déag"),
+# dhá mhíle, ceithre mhíle. The Wiktionary míle entry gives mhíle as the
+# lenited radical and eclipsis as not applicable. Still unverified from an opened
+# page: trí chéad, seacht gcéad (a search snippet agrees), naoi gcéad, trí/cúig/sé mhíle,
+# seacht míle, ocht míle, naoi míle.
+# Lexicon entries: is (Wiktionary, /(i)sˠ/ before nouns), gaeilge (Wikipedia
+# Irish orthography, /ˈɡeːlʲɟə/), agus (Wikipedia orthography), an and tá are
+# unchanged and unverified against a dictionary.
 
 schema 1
 name formant-builtin
@@ -142,9 +147,9 @@ thousand 8 ocht míle
 thousand 9 naoi míle
 
 # Exceptions lexicon: word WORD IPA. Words whose spelling breaks the v1 rules.
-word is ɪʃ
+word is ɪsˠ
 word agus ˈaɡəsˠ
 word an ənˠ
 word tá tˠɑː
-word gaeilge ˈɡˠeːlʲɪɡʲə
+word gaeilge ˈɡeːlʲɟə
 word éire ˈeːɾʲə

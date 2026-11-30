@@ -1763,11 +1763,24 @@ int main() {
     CHECK(startsWithIpa(phonemize("tú", Language::Irish), "tˠˈuː"));
     CHECK(startsWithIpa(phonemize("fhear", Language::Irish), "ˈaɾˠ"));
     CHECK(startsWithIpa(phonemize("cha", Language::Irish), "xˈɑ"));
-    CHECK(startsWithIpa(phonemize("Gaeilge", Language::Irish), "ˈɡˠeːlʲɪɡʲə"));
+    CHECK(startsWithIpa(phonemize("Gaeilge", Language::Irish), "ˈɡeːlʲɟə"));
+    // is (Wiktionary: (i)sˠ before nouns); eá is /aː/ and úi is /uː/ (Wikipedia orthography).
+    CHECK(startsWithIpa(phonemize("is", Language::Irish), "ɪsˠ"));
+    CHECK(startsWithIpa(phonemize("Seán", Language::Irish), "ʃˈaːnˠ"));
+    CHECK(startsWithIpa(phonemize("súil", Language::Irish), "sˈuːlʲ"));
     CHECK(names(phonemize("0", Language::Irish)) ==
           names(phonemize("nialas", Language::Irish)));
     CHECK(names(phonemize("21", Language::Irish)) ==
           names(phonemize("fiche a haon", Language::Irish)));
+    // Sourced multiplier forms (focloir.ie: dhá chéad, ceithre chéad, ocht gcéad déag, dhá mhíle).
+    CHECK(names(phonemize("200", Language::Irish)) ==
+          names(phonemize("dhá chéad", Language::Irish)));
+    CHECK(names(phonemize("800", Language::Irish)) ==
+          names(phonemize("ocht gcéad", Language::Irish)));
+    CHECK(names(phonemize("2000", Language::Irish)) ==
+          names(phonemize("dhá mhíle", Language::Irish)));
+    // ui with a fada on the í is long (buí, Wikipedia Irish phonology).
+    CHECK(startsWithIpa(phonemize("buí", Language::Irish), "bˠˈiː"));
     CHECK(names(phonemize("101", Language::Irish)) ==
           names(phonemize("céad a haon", Language::Irish)));
     CHECK(names(phonemize("1100", Language::Irish)) ==

@@ -2174,12 +2174,14 @@ IrishNucleus irishNucleusAt(const std::string &letters, const std::vector<bool> 
         }
         if (spelling == "ea") {
             token.slenderStart = true;
-            token.broad = longRun ? "eː" : "a";
+            token.broad = longRun ? "aː" : "a"; // eá is /aː/ (Seán)
             return {token, 2};
         }
         if (spelling == "ui") {
+            // A fada on the í marks the long vowel: buí is /biː/ (Wikipedia, Irish phonology).
+            // A fada on the first letter makes úi /uː/ (súil); on the í, uí is /iː/ (buí).
             token.slenderEnd = true;
-            token.broad = "ɪ";
+            token.broad = fada[start] ? "uː" : (fada[start + 1] ? "iː" : "ɪ");
             return {token, 2};
         }
     }
