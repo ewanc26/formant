@@ -1775,17 +1775,21 @@ int main() {
     // Grave accents lengthen the vowel.
     CHECK(phonemize("bàn", Language::ScottishGaelic)[1].duration >
           phonemize("ban", Language::ScottishGaelic)[1].duration);
-    // Numbers: 11 is aon deug, 21 is aon is fichead, 101 is ceud aon.
+    // Numbers: 11 is aon deug, 21 is aon air fhichead, 12 is dhà dheug, 101 is ceud aon.
     CHECK(names(phonemize("0", Language::ScottishGaelic)) ==
           names(phonemize("neoni", Language::ScottishGaelic)));
     CHECK(names(phonemize("11", Language::ScottishGaelic)) ==
           names(phonemize("aon deug", Language::ScottishGaelic)));
     CHECK(names(phonemize("21", Language::ScottishGaelic)) ==
-          names(phonemize("aon is fichead", Language::ScottishGaelic)));
+          names(phonemize("aon air fhichead", Language::ScottishGaelic)));
+    CHECK(names(phonemize("12", Language::ScottishGaelic)) ==
+          names(phonemize("dhà dheug", Language::ScottishGaelic)));
+    CHECK(names(phonemize("31", Language::ScottishGaelic)) ==
+          names(phonemize("aon deug air fhichead", Language::ScottishGaelic)));
     CHECK(names(phonemize("1000", Language::ScottishGaelic)) ==
           names(phonemize("mìle", Language::ScottishGaelic)));
     CHECK(names(phonemize("2026", Language::ScottishGaelic)) ==
-          names(phonemize("dhà mhìle sia is fichead", Language::ScottishGaelic)));
+          names(phonemize("dhà mhìle sia air fhichead", Language::ScottishGaelic)));
     // The Room 101 check, in Gaelic: "seòmar 101" reads "seòmar ceud aon".
     CHECK(names(phonemize("seòmar 101", Language::ScottishGaelic)) ==
           names(phonemize("seòmar ceud aon", Language::ScottishGaelic)));
