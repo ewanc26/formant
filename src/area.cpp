@@ -179,4 +179,48 @@ std::vector<double> sagittalAreas(const std::vector<Point2> &centreline,
     return areas;
 }
 
+std::vector<double> vowelAreas(double height, double backness, double rounding) {
+    const auto clamp01 = [](double v) { return std::max(0.0, std::min(1.0, v)); };
+    height = clamp01(height);
+    backness = clamp01(backness);
+    rounding = clamp01(rounding);
+
+    // Palate wall at y = 2 cm; centreline at y = 1 cm; tongue body rises towards
+    // the palate near the constriction. Gap runs from 0.2 cm (close) to 2 cm (open).
+    const double palateY = 2.0;
+    const double centreY = 1.0;
+    const double gap = 0.2 + 1.8 * height;
+    const double constrictionX = 12.0 - 7.0 * backness; // cm from the glottis
+    const double spread = 3.0;                           // cm, tongue bump width
+
+    const std::size_t n = kVowelSections;
+    const double step = kVowelTractCm / static_cast<double>(n);
+    std::vector<Point2> centre;
+    std::vector<Point2> palate;
+    std::vector<Point2> tongue;
+    const std::vector<Point2> floor = {{0.0, 0.0}, {kVowelTractCm, 0.0}};
+    for (std::size_t i = 0; i <= n; ++i) {
+        const double x = step * static_cast<double>(i);
+        const double d = (x - constrictionX) / spread;
+        const double lift = std::exp(-d * d); // 1 at the constriction, ~0 away
+        centre.push_back({x, centreY});
+        palate.push_back({x, palateY});
+        tongue.push_back({x, palateY - gap * lift});
+    }
+
+    std::vector<double> areas = sagittalAreas(centre, {palate, tongue, floor}, 1.0, 0.05);
+    // Lip rounding narrows the last quarter of the tract.
+    const std::size_t lipStart = n - n / 4;
+    for (std::size_t i = lipStart; i < areas.size(); ++i) {
+        areas[i] = std::max(0.05, areas[i] * (1.0 - 0.6 * rounding));
+    }
+    return areas;
+}
+
+std::vector<double> vowelResonances(double height, double backness, double rounding,
+                                    std::size_t count) {
+    return tubeResonances(vowelAreas(height, backness, rounding),
+                          kVowelTractCm / static_cast<double>(kVowelSections), 6000.0, count);
+}
+
 } // namespace formant

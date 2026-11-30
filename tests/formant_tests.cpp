@@ -1934,6 +1934,15 @@ int main() {
         }
         CHECK(moved);
     }
+    // Vowel gestures (#119, qualitative). Only the F2 frontness ordering is
+    // checked: /i/ has a higher F2 than /u/. The F1 openness ordering is not
+    // reproduced yet (see docs/articulatory.md), so it is not asserted here.
+    {
+        const auto i = vowelResonances(0.0, 0.0, 0.0, 2);
+        const auto u = vowelResonances(0.0, 1.0, 1.0, 2);
+        CHECK(i.size() == 2 && u.size() == 2);
+        CHECK(i[1] > u[1]);
+    }
     CHECK(names(phonemize("ma\u00F1ana", Language::Spanish)) ==
           std::vector<std::string>({"m", "a", "\u0272", "a", "n", "a"}));
     CHECK(names(phonemize("zapato", Language::Spanish)) ==
