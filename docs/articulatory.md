@@ -31,12 +31,25 @@ resonances. The tests check the spline endpoints, uniform areas for straight
 walls, and that a 0.5 cm tongue segment narrows only its own section and
 shifts the resonances.
 
+## Qualitative vowel gestures (#119, first slice)
+
+`vowelAreas` and `vowelResonances` turn three gestures (tongue height,
+backness and lip rounding, each in [0, 1]) into a 20-section tract with a
+tongue constriction and a rounded lip end, then reuse the solver. The walls
+are illustrative. The test asserts only that the front vowel /i/ has a higher
+F2 than the back rounded /u/, which the model does reproduce.
+
+Known gap: the model does not yet reproduce F1 openness. In a sample run
+/a/ came out below /i/ in F1 (344 Hz against 482 Hz), the wrong direction.
+That needs a better area template before any table value is trusted. Until
+then the derived frequencies are not written into the phoneme table.
+
 ## What does not ship yet
 
 - Not used by the renderer. The synthesiser still reads four formant bands
   per phoneme from the phoneme table, as `AGENTS.md` and `docs/design.md`
   require.
-- No IPA to articulator targets (#119), no articulatory dynamics (#120), no nasal or
+- No IPA-to-gesture mapping for consonants and no phoneme-table output yet (#119), no articulatory dynamics (#120), no nasal or
   subglottal coupling (#121), and no non-pulmonic mechanisms (#116).
 - Lip radiation and losses are ignored, so the higher resonances drift a
   little from measured speech.

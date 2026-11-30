@@ -40,4 +40,20 @@ std::vector<double> sagittalAreas(const std::vector<Point2> &centreline,
                                   const std::vector<std::vector<Point2>> &walls,
                                   double widthCm, double minAreaCm);
 
+// Qualitative vowel tract (issue #119, first slice). Each gesture is in [0, 1]:
+//   height:   0 close (narrow tongue gap) .. 1 open (wide gap)
+//   backness: 0 front (constriction near the lips) .. 1 back (near the pharynx)
+//   rounding: 0 spread .. 1 rounded (narrower lip-end sections)
+// The walls are illustrative, not fitted to any speaker, so this model is
+// used for ordering checks (F1 follows openness, F2 follows frontness), not
+// for absolute frequencies. Returns section areas from the glottis to the
+// lips, 20 sections over a 17.5 cm tract.
+constexpr double kVowelTractCm = 17.5;
+constexpr std::size_t kVowelSections = 20;
+std::vector<double> vowelAreas(double height, double backness, double rounding);
+
+// Resonances of a vowel gesture: the first `count` tubeResonances below `maxHz`.
+std::vector<double> vowelResonances(double height, double backness, double rounding,
+                                    std::size_t count);
+
 } // namespace formant
