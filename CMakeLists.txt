@@ -147,6 +147,24 @@ configure_file(
     @ONLY
 )
 
+# Welsh number words (v1 text front end) are embedded the same way.
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS data/language/welsh_numbers.txt)
+file(READ data/language/welsh_numbers.txt WELSH_NUMBER_BUILTIN_DATA)
+configure_file(
+    src/welsh_data.h.in
+    ${CMAKE_CURRENT_BINARY_DIR}/generated/formant/welsh_data.h
+    @ONLY
+)
+
+# Scottish Gaelic number words (v1 text front end) are embedded the same way.
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS data/language/gaelic_numbers.txt)
+file(READ data/language/gaelic_numbers.txt GAELIC_NUMBER_BUILTIN_DATA)
+configure_file(
+    src/gaelic_data.h.in
+    ${CMAKE_CURRENT_BINARY_DIR}/generated/formant/gaelic_data.h
+    @ONLY
+)
+
 # Irish number words and exceptions lexicon (text front end v1) are embedded the same way.
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS data/language/irish_numbers.txt)
 file(READ data/language/irish_numbers.txt IRISH_NUMBER_BUILTIN_DATA)

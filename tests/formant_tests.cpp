@@ -1603,7 +1603,7 @@ int main() {
     // Text front ends are language-tagged, but every module returns the same
     // phoneme sequence and feeds the same synthesiser. English stays default.
     CHECK(names(phonemize("Hello, world.", Language::English)) == hello);
-    CHECK(languageTags().size() == 4);
+    CHECK(languageTags().size() == 6);
     CHECK(languageTag(Language::English) == "en");
     CHECK(languageTag(Language::Spanish) == "es");
     CHECK(languageName(Language::English) == "English");
@@ -1752,6 +1752,94 @@ int main() {
     // The Room 101 check: a three-digit number reads as one Italian word.
     CHECK(names(phonemize("101", Language::Italian)) ==
           names(phonemize("centouno", Language::Italian)));
+    // Welsh (v1): tags, digraph orthography, w/y vowels and cardinal numbers.
+    CHECK(languageTag(Language::Welsh) == "cy");
+    CHECK(languageName(Language::Welsh) == "Welsh");
+    CHECK(languageFromTag("cy-GB") == Language::Welsh);
+    CHECK(names(phonemize("llan", Language::Welsh)) ==
+          names(parseIpa("ɬan")));
+    CHECK(names(phonemize("bach", Language::Welsh)) ==
+          names(parseIpa("bax")));
+    CHECK(names(phonemize("rhad", Language::Welsh)) ==
+          names(parseIpa("r̥ad")));
+    CHECK(names(phonemize("wyth", Language::Welsh)) ==
+          names(parseIpa("ʊɨθ")));
+    // Vocalised w is /ʊ/ (Wikipedia, Welsh phonology), not /u/.
+    CHECK(names(phonemize("marw", Language::Welsh)) ==
+          names(parseIpa("marʊ")));
+    CHECK(names(phonemize("gwaith", Language::Welsh)) ==
+          names(parseIpa("gwaɪθ")));
+    // Final y is /ɨ/; a non-final y reduces to schwa.
+    CHECK(names(phonemize("dyn", Language::Welsh)) ==
+          names(parseIpa("dɨn")));
+    CHECK(names(phonemize("pobl", Language::Welsh)) ==
+          names(parseIpa("pɔbl")));
+    // Numbers: digits and words agree; the Room 101 check.
+    CHECK(names(phonemize("4", Language::Welsh)) ==
+          names(phonemize("pedwar", Language::Welsh)));
+    CHECK(names(phonemize("20", Language::Welsh)) ==
+          names(phonemize("ugain", Language::Welsh)));
+    CHECK(names(phonemize("1900", Language::Welsh)) ==
+          names(phonemize("mil naw cant", Language::Welsh)));
+    CHECK(names(phonemize("2026", Language::Welsh)) ==
+          names(phonemize("dwy fil a chwech ar hugain", Language::Welsh)));
+    CHECK(names(phonemize("101", Language::Welsh)) ==
+          names(phonemize("cant ac un", Language::Welsh)));
+    // Corrected forms (Wikipedia, Welsh numerals): 2000 is dwy fil; 41 is
+    // deugain ac un; the 2-digit pattern and hundreds are checked against it.
+    CHECK(names(phonemize("2000", Language::Welsh)) ==
+          names(phonemize("dwy fil", Language::Welsh)));
+    CHECK(names(phonemize("41", Language::Welsh)) ==
+          names(phonemize("deugain ac un", Language::Welsh)));
+    CHECK(names(phonemize("200", Language::Welsh)) ==
+          names(phonemize("dau gant", Language::Welsh)));
+    CHECK(names(phonemize("300", Language::Welsh)) ==
+          names(phonemize("tri chant", Language::Welsh)));
+    CHECK(names(phonemize("400", Language::Welsh)) ==
+          names(phonemize("pedwar cant", Language::Welsh)));
+    CHECK(names(phonemize("600", Language::Welsh)) ==
+          names(phonemize("chwe chant", Language::Welsh)));
+    // Scottish Gaelic (v1): tags, broad/slender consonants, lenition, length,
+    // initial stress and cardinal numbers.
+    CHECK(languageTag(Language::ScottishGaelic) == "gd");
+    CHECK(languageName(Language::ScottishGaelic) == "Scottish Gaelic");
+    CHECK(languageFromTag("gd-GB") == Language::ScottishGaelic);
+    CHECK(names(phonemize("aon", Language::ScottishGaelic)) ==
+          names(parseIpa("ˈɯːn")));
+    // Slender s is ʃ; broad s stays s.
+    CHECK(names(phonemize("si", Language::ScottishGaelic)) ==
+          names(parseIpa("ˈʃi")));
+    CHECK(names(phonemize("sa", Language::ScottishGaelic)) ==
+          names(parseIpa("ˈsa")));
+    // fh is silent: "fhear" reads as "ear".
+    CHECK(names(phonemize("fhear", Language::ScottishGaelic)) ==
+          names(phonemize("ear", Language::ScottishGaelic)));
+    // th is h and mh is w in broad contexts.
+    CHECK(names(phonemize("latha", Language::ScottishGaelic)) ==
+          names(parseIpa("ˈlaha")));
+    CHECK(names(phonemize("tàmh", Language::ScottishGaelic)) ==
+          names(parseIpa("ˈtaːw")));
+    // Grave accents lengthen the vowel.
+    CHECK(phonemize("bàn", Language::ScottishGaelic)[1].duration >
+          phonemize("ban", Language::ScottishGaelic)[1].duration);
+    // Numbers: 11 is aon deug, 21 is aon air fhichead, 12 is dhà dheug, 101 is ceud aon.
+    CHECK(names(phonemize("0", Language::ScottishGaelic)) ==
+          names(phonemize("neoni", Language::ScottishGaelic)));
+    CHECK(names(phonemize("11", Language::ScottishGaelic)) ==
+          names(phonemize("aon deug", Language::ScottishGaelic)));
+    CHECK(names(phonemize("21", Language::ScottishGaelic)) ==
+          names(phonemize("aon air fhichead", Language::ScottishGaelic)));
+    CHECK(names(phonemize("12", Language::ScottishGaelic)) ==
+          names(phonemize("dhà dheug", Language::ScottishGaelic)));
+    CHECK(names(phonemize("31", Language::ScottishGaelic)) ==
+          names(phonemize("aon deug air fhichead", Language::ScottishGaelic)));
+    CHECK(names(phonemize("1000", Language::ScottishGaelic)) ==
+          names(phonemize("mìle", Language::ScottishGaelic)));
+    CHECK(names(phonemize("2026", Language::ScottishGaelic)) ==
+          names(phonemize("dhà mhìle sia air fhichead", Language::ScottishGaelic)));
+    // The Room 101 check, in Gaelic: "seòmar 101" reads "seòmar ceud aon".
+    CHECK(names(phonemize("seòmar 101", Language::ScottishGaelic)) ==
+          names(phonemize("seòmar ceud aon", Language::ScottishGaelic)));
     // Irish (v1): tags, quality, digraphs, fada, lenition, numbers and Room 101.
     CHECK(languageTag(Language::Irish) == "ga");
     CHECK(languageName(Language::Irish) == "Irish");
