@@ -2121,7 +2121,7 @@ char welshKeyChar(uint32_t cp) {
 std::string welshVowelSymbol(uint32_t cp, bool finalSyllable) {
     switch (cp) {
     case 0x175: // ŵ
-        return "u";
+        return "ʊ";
     case 0x177: // ŷ
         return "ɨ";
     case 'a':
@@ -2134,7 +2134,8 @@ std::string welshVowelSymbol(uint32_t cp, bool finalSyllable) {
     case 'o':
         return "ɔ";
     case 'w':
-        return "u";
+        // Vocalised w is [ʊ] (Wikipedia, Welsh phonology: marw [ˈmarʊ]).
+        return "ʊ";
     case 'y':
         // Non-final syllables reduce to schwa; the final syllable keeps /ɨ/.
         return finalSyllable ? "ɨ" : "ə";
@@ -2187,7 +2188,7 @@ std::string welshWordIpa(const std::vector<uint32_t> &word) {
     };
 
     // w is a consonant only before a, e, i or o and not after a vowel letter
-    // ("gwaith", "gwin"); otherwise it is the vowel /u/ ("dwr", "wyth").
+    // ("gwaith", "gwin"); otherwise it is the vowel /ʊ/ ("dwr", "wyth").
     std::vector<bool> vowel(count, false);
     for (size_t i = 0; i < count; ++i) {
         const uint32_t cp = word[i];

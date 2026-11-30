@@ -1763,7 +1763,10 @@ int main() {
     CHECK(names(phonemize("rhad", Language::Welsh)) ==
           names(parseIpa("r̥ad")));
     CHECK(names(phonemize("wyth", Language::Welsh)) ==
-          names(parseIpa("uɨθ")));
+          names(parseIpa("ʊɨθ")));
+    // Vocalised w is /ʊ/ (Wikipedia, Welsh phonology), not /u/.
+    CHECK(names(phonemize("marw", Language::Welsh)) ==
+          names(parseIpa("marʊ")));
     CHECK(names(phonemize("gwaith", Language::Welsh)) ==
           names(parseIpa("gwaɪθ")));
     // Final y is /ɨ/; a non-final y reduces to schwa.
@@ -1782,6 +1785,20 @@ int main() {
           names(phonemize("dwy fil a chwech ar hugain", Language::Welsh)));
     CHECK(names(phonemize("101", Language::Welsh)) ==
           names(phonemize("cant ac un", Language::Welsh)));
+    // Corrected forms (Wikipedia, Welsh numerals): 2000 is dwy fil; 41 is
+    // deugain ac un; the 2-digit pattern and hundreds are checked against it.
+    CHECK(names(phonemize("2000", Language::Welsh)) ==
+          names(phonemize("dwy fil", Language::Welsh)));
+    CHECK(names(phonemize("41", Language::Welsh)) ==
+          names(phonemize("deugain ac un", Language::Welsh)));
+    CHECK(names(phonemize("200", Language::Welsh)) ==
+          names(phonemize("dau gant", Language::Welsh)));
+    CHECK(names(phonemize("300", Language::Welsh)) ==
+          names(phonemize("tri chant", Language::Welsh)));
+    CHECK(names(phonemize("400", Language::Welsh)) ==
+          names(phonemize("pedwar cant", Language::Welsh)));
+    CHECK(names(phonemize("600", Language::Welsh)) ==
+          names(phonemize("chwe chant", Language::Welsh)));
     CHECK(names(phonemize("ma\u00F1ana", Language::Spanish)) ==
           std::vector<std::string>({"m", "a", "\u0272", "a", "n", "a"}));
     CHECK(names(phonemize("zapato", Language::Spanish)) ==

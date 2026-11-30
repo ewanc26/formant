@@ -254,4 +254,6 @@ Italian cardinals (0–9999) are shipped in `data/language/italian_numbers.txt` 
 
 Welsh cardinals (0–9999) are shipped in `data/language/welsh_numbers.txt` and embedded at configure time as `formant/welsh_data.h`. Welsh writes numbers as separate words with a linking word: `101` is *cant ac un*, `1900` is *mil naw cant*. `cardinal N` lines give 0–99, `hundred H` and `thousand T` lines give the spelled prefixes, with mutated forms such as *dau gant* and *tair mil* listed whole. `stress NAME INDEX` is a lexicon exception: the 0-based syllable stressed when plain penultimate stress is wrong (for example `stress cymraeg 1`).
 
-Mutations, consonant length, and dates or currency are not part of v1. The 2-digit forms outside 0–20, 40, 50, 60, 80 and 100 follow the traditional pattern and are not individually verified.
+Mutations, consonant length, and dates or currency are not part of v1.
+
+Sourcing (Wikipedia *Welsh numerals* and *Welsh phonology*): 2000 is *dwy fil*; 41 is *deugain ac un*; 200–900 and 1000 are as listed. Vocalised *w* is [ʊ]; final-syllable *y* is [ɨ] and non-final *y* is [ə]; *Cymraeg* and *Caerdydd* are stressed on the final syllable, so their lexicon entries stay. Still unverified: 3000–9000 (*tair mil*, *pedair mil* etc.; Languages and Numbers gives *tri mil* and *pedwar mil*, which conflicts), 42–49 (extrapolated from 41), 51–59, 99 and the other 2-digit forms. Omniglot returned HTTP 403 and could not be checked. Consonant length is not marked.

@@ -6,10 +6,15 @@
 # a vowel or w/y, otherwise "a" (cant ac un, cant a deg). Welsh mutations inside
 # hundred/thousand forms are listed here, not computed in code.
 #
-# Verified against Wikipedia, Omniglot, Languages and Numbers and Wiktionary
-# (cant ac un, cant ac un ar hugain, mil naw cant chwe deg pump): 0-20, 40, 50,
-# 60, 80, 100, 1000. The other 2-digit forms follow the traditional pattern and
-# are NOT individually verified.
+# Sources (#103 v1 refinement): Wikipedia "Welsh numerals" gives dwy fil (2000),
+# deugain ac un (41), hanner cant, trigain, pedwar ugain and the 90/91 forms;
+# Wikipedia "Welsh phonology" gives the stress and vowel rules. Languages and
+# Numbers agrees on the hundreds but gives "dau vil" (2000) and "tri mil" (3000),
+# which conflict with Wikipedia and with the masculine-agreement reading; the
+# thousands 3000-9000 are NOT verified. Omniglot could not be fetched (HTTP 403).
+# 42-49 follow the 41 pattern ("deugain a X") and are NOT individually sourced.
+# 51-59, 99 and the other 2-digit forms follow the traditional pattern and are
+# NOT individually verified.
 
 schema 1
 name formant-builtin
@@ -59,15 +64,15 @@ cardinal 37 dau ar bymtheg ar hugain
 cardinal 38 deunaw ar hugain
 cardinal 39 pedwar ar bymtheg ar hugain
 cardinal 40 deugain
-cardinal 41 un a deugain
-cardinal 42 dau a deugain
-cardinal 43 tri a deugain
-cardinal 44 pedwar a deugain
-cardinal 45 pump a deugain
-cardinal 46 chwech a deugain
-cardinal 47 saith a deugain
-cardinal 48 wyth a deugain
-cardinal 49 naw a deugain
+cardinal 41 deugain ac un
+cardinal 42 deugain a dau
+cardinal 43 deugain a tri
+cardinal 44 deugain a pedwar
+cardinal 45 deugain a pump
+cardinal 46 deugain a chwech
+cardinal 47 deugain a saith
+cardinal 48 deugain a wyth
+cardinal 49 deugain a naw
 cardinal 50 hanner cant
 cardinal 51 un ar hanner cant
 cardinal 52 dau ar hanner cant
