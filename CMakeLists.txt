@@ -30,6 +30,7 @@ add_library(formant_core STATIC
     src/gibberish_ngram.cpp
     src/language.cpp
     src/lexicon.cpp
+    src/area.cpp
     src/ipa.cpp
     src/synthesizer.cpp
     src/schedule.cpp

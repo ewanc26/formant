@@ -12,6 +12,7 @@
 #include <utility>
 #include <vector>
 
+#include "formant/area.h"
 #include "formant/formant.h"
 #include "formant/frication.h"
 #include "formant/nvv.h"
@@ -1878,6 +1879,24 @@ int main() {
     // The Room 101 check: a phrase with a number reads the number as Irish words.
     CHECK(names(phonemize("Seomra 101", Language::Irish)) ==
           names(phonemize("seomra céad a haon", Language::Irish)));
+    // Area-to-formants (#118): a uniform 17.5 cm tube, open at the lips and
+    // closed at the glottis, has quarter-wave resonances at 500, 1500, 2500 Hz.
+    {
+        const std::vector<double> uniform(35, 1.0);
+        const std::vector<double> f = tubeResonances(uniform, 0.5, 5000.0, 4);
+        CHECK(f.size() == 4);
+        const double expected[] = {500.0, 1500.0, 2500.0, 3500.0};
+        for (std::size_t i = 0; i < f.size() && i < 4; ++i) {
+            CHECK(std::abs(f[i] - expected[i]) / expected[i] < 0.02);
+        }
+        // Only area ratios matter: scaling every area leaves the result unchanged.
+        const std::vector<double> scaled(35, 3.0);
+        const std::vector<double> g = tubeResonances(scaled, 0.5, 5000.0, 4);
+        CHECK(f.size() == g.size());
+        for (std::size_t i = 0; i < f.size() && i < g.size(); ++i) {
+            CHECK(std::abs(f[i] - g[i]) < 1e-6);
+        }
+    }
     CHECK(names(phonemize("ma\u00F1ana", Language::Spanish)) ==
           std::vector<std::string>({"m", "a", "\u0272", "a", "n", "a"}));
     CHECK(names(phonemize("zapato", Language::Spanish)) ==

@@ -1,0 +1,38 @@
+# Articulatory layer (issue #118, first slice)
+
+This is the first step of the articulatory direction in #117–#121: a
+deterministic model that derives resonances from the shape of the vocal
+tract rather than from table data alone.
+
+## What ships now
+
+`tubeResonances(areas, sectionLength, maxHz, count)` in `include/formant/area.h`
+takes cross-sectional areas from the glottis to the lips and returns the first
+resonances of the lossless tube. The lips are open (pressure release) and the
+glottis is closed. Each section is a transmission line with characteristic
+impedance proportional to 1/area. The input impedance is propagated from the
+lips to the glottis, and resonances are peaks of its magnitude, refined with a
+parabolic fit.
+
+Only area ratios matter, so scaling every area leaves the result unchanged.
+The tests check the uniform 17.5 cm tube against its quarter-wave resonances
+(500, 1500, 2500 and 3500 Hz) within 2%.
+
+## What does not ship yet
+
+- Not used by the renderer. The synthesiser still reads four formant bands
+  per phoneme from the phoneme table, as `AGENTS.md` and `docs/design.md`
+  require.
+- No midsagittal contour to area function mapping (#117), no IPA to
+  articulator targets (#119), no articulatory dynamics (#120), no nasal or
+  subglottal coupling (#121), and no non-pulmonic mechanisms (#116).
+- Lip radiation and losses are ignored, so the higher resonances drift a
+  little from measured speech.
+- The model is a physics-based solver. The neural two-stage design proposed
+  earlier is not part of this repository, because the engine must stay
+  deterministic and dependency-free.
+
+## Planned use
+
+Later slices derive area functions for each phoneme offline and write the
+resulting F1 to F4 into the phoneme table. Runtime rendering is unchanged.
