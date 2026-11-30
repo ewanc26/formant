@@ -14,8 +14,7 @@ Text, IPA or X-SAMPA goes through a pronunciation stage, then an additive sine-w
 text | [phonemes] | IPA | X-SAMPA
         │
         ▼
-language front end (English, Spanish, Italian, Welsh) or articulatory IPA mapping
-language front end (English, Spanish, Italian, Scottish Gaelic) or articulatory IPA mapping
+language front end (English, Spanish, Italian, Welsh, Scottish Gaelic, Irish) or articulatory IPA mapping
                                        │
                                        ▼
                               phoneme sequence
@@ -266,6 +265,7 @@ Text input is language-tagged. IPA, X-SAMPA and bracketed phonemes bypass the te
 | `en` | English | Small lexicon plus English letter rules (default) |
 | `gd` | Scottish Gaelic | Rule-based G2P with broad/slender consonants, lenition digraphs, grave-accent length and initial stress; cardinals 0–9999 (`101` → *ceud aon*, `21` → *aon air fhichead*). Dialect approximations and omitted rules are in [docs/language-files.md](docs/language-files.md) |
 | `it` | Italian | Rule-based G2P with penultimate stress, written accents and a small stress lexicon; geminate consonants; cardinals 0–9999 as one word (`101` → *centouno*, `2026` → *duemilaventisei*). Dates, times, currency and abbreviations are not read yet |
+| `ga` | Irish | Rule-based G2P with broad and slender consonant quality, initial stress, lenition digraphs and a small lexicon; cardinals 0–9999 in counting forms (`dhá chéad`, `dhá mhíle`). Initial mutations, eclipsis, dates and times are not read yet |
 | `cy` | Welsh | Rule-based G2P with digraphs (ll, ch, dd, ff, ph, rh, th, ng), w and y as vowels, penultimate stress with a small stress lexicon; cardinals 0–9999 as separate words (`101` → *cant ac un*, `2026` → *dwy fil a chwech ar hugain*). Mutations, dates, times, currency and abbreviations are not read yet |
 | `es` | Spanish (Castilian) | Rule-based G2P with orthographic stress; standalone numbers 0–9999 are read as cardinal words (`21` → *veintiuno*, `101` → *ciento uno*, `2026` → *dos mil veintiséis*), `3º`/`3ª` are read as ordinals (1–10), a number with a currency sign is read with its unit, before or after the sign (`21 €` → *veintiún euros*, `$5` → *cinco dólares*, `21£` → *veintiuna libras*), a day/month/year date is spelled out (`15/03/2026` → *quince de marzo de dos mil veintiséis*), a 12-hour clock time is spelled out (`3:30` → *las tres y media*), common abbreviations are read as words (`Sr.` → *señor*, `Dr.` → *doctor*), runs with a leading zero or more than four digits are read digit by digit |
 

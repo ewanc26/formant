@@ -3,6 +3,7 @@
 #include "formant/gaelic_data.h"
 #include "formant/italian_data.h"
 #include "formant/welsh_data.h"
+#include "formant/irish_data.h"
 #include "formant/language_data.h"
 
 #include <algorithm>
@@ -2807,6 +2808,443 @@ std::vector<Phoneme> welshPhonemesCore(std::string_view text) {
     return result;
 }
 
+// Irish (v1): broad and slender consonant quality, initial stress, digraph
+// vowels (ao, eo, ea, ui), fada length, lenition digraphs (bh, mh, dh, gh,
+// th, ph, fh), a small exceptions lexicon, and cardinals 0-9999 from
+// data/language/irish_numbers.txt. Mutations, dates, times and abbreviations
+// are not handled yet.
+
+struct IrishNumberTable {
+    std::array<std::string, 100> cardinal;
+    std::array<std::string, 10> hundreds;  // index 1 is "céad"
+    std::array<std::string, 10> thousands; // index 1 is "míle"
+    std::map<std::string, std::string> exceptions; // word -> IPA
+};
+
+const IrishNumberTable &irishNumberTable() {
+    static const IrishNumberTable table = [] {
+        IrishNumberTable parsed;
+        std::istringstream lines{std::string(detail::kBuiltinIrishNumberData)};
+        std::string line;
+        while (std::getline(lines, line)) {
+            if (line.empty() || line[0] == '#') {
+                continue;
+            }
+            std::istringstream fields(line);
+            std::string key;
+            fields >> key;
+            if (key == "word") {
+                std::string word;
+                fields >> word;
+                std::string ipa;
+                std::getline(fields >> std::ws, ipa);
+                parsed.exceptions[word] = ipa;
+                continue;
+            }
+            unsigned value = 0;
+            fields >> value;
+            if (key == "cardinal" && value < 100) {
+                std::getline(fields >> std::ws, parsed.cardinal[value]);
+            } else if (key == "hundred" && value >= 1 && value <= 9) {
+                std::getline(fields >> std::ws, parsed.hundreds[value]);
+            } else if (key == "thousand" && value >= 1 && value <= 9) {
+                std::getline(fields >> std::ws, parsed.thousands[value]);
+            }
+        }
+        for (unsigned n = 0; n < 100; ++n) {
+            if (parsed.cardinal[n].empty()) {
+                throw std::logic_error("irish_numbers: missing cardinal");
+            }
+        }
+        for (unsigned n = 1; n <= 9; ++n) {
+            if (parsed.hundreds[n].empty() || parsed.thousands[n].empty()) {
+                throw std::logic_error("irish_numbers: missing hundreds or thousands");
+            }
+        }
+        return parsed;
+    }();
+    return table;
+}
+
+// Irish cardinal for 0-9999 in counting forms, joined by spaces: "céad a haon".
+std::string irishCardinal(unsigned value) {
+    const IrishNumberTable &table = irishNumberTable();
+    if (value == 0) {
+        return table.cardinal[0];
+    }
+    const unsigned thousands = value / 1000;
+    const unsigned hundreds = (value / 100) % 10;
+    const unsigned rest = value % 100;
+    std::string text;
+    const auto append = [&](const std::string &part) {
+        if (!text.empty()) {
+            text += ' ';
+        }
+        text += part;
+    };
+    if (thousands > 0) {
+        append(table.thousands[thousands]);
+    }
+    if (hundreds > 0) {
+        append(table.hundreds[hundreds]);
+    }
+    if (rest > 0) {
+        append(table.cardinal[rest]);
+    }
+    return text;
+}
+
+void irishAppendUtf8(std::string &out, uint32_t cp) {
+    if (cp < 0x80) {
+        out += static_cast<char>(cp);
+    } else if (cp < 0x800) {
+        out += static_cast<char>(0xC0 | (cp >> 6));
+        out += static_cast<char>(0x80 | (cp & 0x3F));
+    } else {
+        out += static_cast<char>(0xE0 | (cp >> 12));
+        out += static_cast<char>(0x80 | ((cp >> 6) & 0x3F));
+        out += static_cast<char>(0x80 | (cp & 0x3F));
+    }
+}
+
+// A nucleus (vowel) or a consonant. A consonant has a broad and a slender
+// realisation; when marked, the quality diacritic (ˠ or ʲ) is added. A silent
+// consonant (fh) emits nothing and does not influence quality.
+struct IrishToken {
+    enum class Kind { Nucleus, Consonant, Silent };
+    Kind kind = Kind::Consonant;
+    bool slenderStart = false; // nucleus: quality read from its first letter
+    bool slenderEnd = false;   // nucleus: quality read from its last letter
+    std::string broad;    // nucleus IPA, or broad consonant IPA
+    std::string slenderIpa;
+    bool marked = false;
+};
+
+IrishToken irishConsonant(std::string_view broad, std::string_view slender, bool marked) {
+    IrishToken token;
+    token.kind = IrishToken::Kind::Consonant;
+    token.broad = broad;
+    token.slenderIpa = slender;
+    token.marked = marked;
+    return token;
+}
+
+// A vowel run (up to three adjacent vowel letters) is one nucleus. Its quality
+// is read from both ends: a consonant before the run takes the run's first
+// letter, a consonant after it takes the last. Runs: ao is /iː/ (broad),
+// eo is /oː/ (slender start, broad end), ea is /a/ (slender start, broad end),
+// ui is /ɪ/ (broad start, slender end), aoi is /iː/ (naoi). A fada on the first
+// letter of a run makes the run long. Other runs fall back to the first vowel.
+struct IrishNucleus {
+    IrishToken token;
+    size_t length = 1;
+};
+
+IrishNucleus irishNucleusAt(const std::string &letters, const std::vector<bool> &fada,
+                            size_t start) {
+    size_t run = 1;
+    while (start + run < letters.size() && run < 3 &&
+           std::string("aeiou").find(letters[start + run]) != std::string::npos) {
+        ++run;
+    }
+    const std::string_view spelling(letters.data() + start, run);
+    const bool longRun = fada[start];
+    IrishToken token;
+    token.kind = IrishToken::Kind::Nucleus;
+    if (run > 1) {
+        if (spelling == "ao") {
+            token.broad = "iː";
+            return {token, 2};
+        }
+        if (spelling == "aoi") {
+            token.broad = "iː";
+            token.slenderEnd = true;
+            return {token, 3};
+        }
+        if (spelling == "eo") {
+            token.slenderStart = true;
+            token.broad = "oː";
+            return {token, 2};
+        }
+        if (spelling == "ea") {
+            token.slenderStart = true;
+            token.broad = longRun ? "aː" : "a"; // eá is /aː/ (Seán)
+            return {token, 2};
+        }
+        if (spelling == "ui") {
+            // A fada on the í marks the long vowel: buí is /biː/ (Wikipedia, Irish phonology).
+            // A fada on the first letter makes úi /uː/ (súil); on the í, uí is /iː/ (buí).
+            token.slenderEnd = true;
+            token.broad = fada[start] ? "uː" : (fada[start + 1] ? "iː" : "ɪ");
+            return {token, 2};
+        }
+    }
+    // Single vowel (or an unlisted run, read as its first vowel).
+    const char base = letters[start];
+    switch (base) {
+    case 'a':
+        token.broad = longRun ? "ɑː" : "ɑ";
+        break;
+    case 'e':
+        token.slenderStart = token.slenderEnd = true;
+        token.broad = longRun ? "eː" : "ɛ";
+        break;
+    case 'i':
+        token.slenderStart = token.slenderEnd = true;
+        token.broad = longRun ? "iː" : "ɪ";
+        break;
+    case 'o':
+        token.broad = longRun ? "oː" : "ɔ";
+        break;
+    default: // u
+        token.broad = longRun ? "uː" : "ʊ";
+        break;
+    }
+    return {token, 1};
+}
+
+struct IrishDigraph {
+    std::string_view spelling;
+    IrishToken token;
+};
+
+std::string irishWordIpa(const std::vector<uint32_t> &word) {
+    // Reduce to lowercase ASCII letters with a fada flag. Other letters are skipped.
+    std::string letters;
+    std::vector<bool> fada;
+    for (uint32_t cp : word) {
+        bool accented = true;
+        char base = 0;
+        switch (cp) {
+        case 0xE1: base = 'a'; break; // á
+        case 0xE9: base = 'e'; break; // é
+        case 0xED: base = 'i'; break; // í
+        case 0xF3: base = 'o'; break; // ó
+        case 0xFA: base = 'u'; break; // ú
+        default:
+            accented = false;
+            if (cp >= 'a' && cp <= 'z') {
+                base = static_cast<char>(cp);
+            }
+            break;
+        }
+        if (base != 0) {
+            letters += base;
+            fada.push_back(accented);
+        }
+    }
+    if (letters.empty()) {
+        return {};
+    }
+
+    std::string key;
+    for (uint32_t cp : word) {
+        irishAppendUtf8(key, cp);
+    }
+    const auto &lexicon = irishNumberTable().exceptions;
+    if (const auto hit = lexicon.find(key); hit != lexicon.end()) {
+        return hit->second;
+    }
+
+    // Consonant spellings, longest first. Lenition digraphs are glides or
+    // fricatives; ph is a lenited p; fh is silent.
+    static const std::vector<IrishDigraph> digraphs = {
+        {"bh", irishConsonant("w", "vʲ", false)},
+        {"mh", irishConsonant("w", "vʲ", false)},
+        {"dh", irishConsonant("ɣ", "j", false)},
+        {"gh", irishConsonant("ɣ", "j", false)},
+        {"th", irishConsonant("h", "h", false)},
+        {"sh", irishConsonant("h", "h", false)},
+        {"ch", irishConsonant("x", "ç", false)},
+        {"ph", irishConsonant("f", "f", true)},
+        {"fh", IrishToken{IrishToken::Kind::Silent, false, false, {}, {}, false}},
+    };
+    static const std::vector<IrishToken> singles = [] {
+        std::vector<IrishToken> table(26);
+        const auto set = [&](char letter, IrishToken token) {
+            table[static_cast<size_t>(letter - 'a')] = std::move(token);
+        };
+        set('b', irishConsonant("b", "b", true));
+        set('c', irishConsonant("k", "k", true));
+        set('d', irishConsonant("d", "d", true));
+        set('f', irishConsonant("f", "f", true));
+        set('g', irishConsonant("ɡ", "ɡ", true));
+        set('h', irishConsonant("h", "h", false));
+        set('j', irishConsonant("dʒ", "dʒ", false));
+        set('k', irishConsonant("k", "k", true));
+        set('l', irishConsonant("l", "l", true));
+        set('m', irishConsonant("m", "m", true));
+        set('n', irishConsonant("n", "n", true));
+        set('p', irishConsonant("p", "p", true));
+        set('q', irishConsonant("k", "k", true));
+        set('r', irishConsonant("ɾ", "ɾ", true));
+        set('s', irishConsonant("s", "ʃ", false));
+        set('t', irishConsonant("t", "t", true));
+        set('v', irishConsonant("v", "v", true));
+        set('w', irishConsonant("w", "w", false));
+        set('x', irishConsonant("ks", "ks", false));
+        set('z', irishConsonant("s", "s", true));
+        return table;
+    }();
+
+    std::vector<IrishToken> tokens;
+    size_t i = 0;
+    while (i < letters.size()) {
+        const char c = letters[i];
+        if (c == 'a' || c == 'e' || c == 'i' || c == 'o' || c == 'u') {
+            // Digraph vowels apply only when neither vowel carries a fada.
+            const IrishNucleus nucleus = irishNucleusAt(letters, fada, i);
+            tokens.push_back(nucleus.token);
+            i += nucleus.length;
+            continue;
+        }
+        bool matched = false;
+        for (const IrishDigraph &digraph : digraphs) {
+            if (letters.compare(i, digraph.spelling.size(), digraph.spelling) == 0) {
+                tokens.push_back(digraph.token);
+                i += digraph.spelling.size();
+                matched = true;
+                break;
+            }
+        }
+        if (!matched) {
+            const IrishToken &single = singles[static_cast<size_t>(c - 'a')];
+            if (single.kind == IrishToken::Kind::Consonant) {
+                tokens.push_back(single);
+            }
+            i += 1;
+        }
+    }
+
+    // A consonant takes the quality of the nearest vowel to its right, else to
+    // its left, else broad. Silent tokens are skipped.
+    std::string ipa;
+    bool stressPlaced = false;
+    for (size_t index = 0; index < tokens.size(); ++index) {
+        const IrishToken &token = tokens[index];
+        if (token.kind == IrishToken::Kind::Silent) {
+            continue;
+        }
+        if (token.kind == IrishToken::Kind::Nucleus) {
+            if (!stressPlaced) {
+                ipa += "ˈ"; // initial stress is the default
+                stressPlaced = true;
+            }
+            ipa += token.broad;
+            continue;
+        }
+        bool slender = false;
+        bool found = false;
+        for (size_t j = index + 1; j < tokens.size() && !found; ++j) {
+            if (tokens[j].kind == IrishToken::Kind::Nucleus) {
+                slender = tokens[j].slenderStart;
+                found = true;
+            }
+        }
+        for (size_t j = index; j-- > 0 && !found;) {
+            if (tokens[j].kind == IrishToken::Kind::Nucleus) {
+                slender = tokens[j].slenderEnd;
+                found = true;
+            }
+        }
+        if (slender) {
+            ipa += token.slenderIpa;
+            if (token.marked) {
+                ipa += "ʲ";
+            }
+        } else {
+            ipa += token.broad;
+            if (token.marked) {
+                ipa += "ˠ";
+            }
+        }
+    }
+    return ipa;
+}
+
+std::vector<Phoneme> irishPhonemesCore(std::string_view text) {
+    std::vector<Phoneme> result;
+    std::vector<uint32_t> word;
+    size_t pos = 0;
+
+    const auto appendPause = [&](std::string_view name) {
+        if (const Phoneme *pause = findPhoneme(name)) {
+            result.push_back(*pause);
+        }
+    };
+    const auto appendGap = [&]() {
+        if (const Phoneme *gapPhoneme = findPhoneme("_")) {
+            Phoneme gap = *gapPhoneme;
+            gap.name = "|";
+            gap.duration = 0.035;
+            result.push_back(gap);
+        }
+    };
+    const auto flush = [&]() {
+        if (word.empty()) {
+            return;
+        }
+        bool allDigits = true;
+        for (uint32_t cp : word) {
+            allDigits = allDigits && isAsciiDigit(cp);
+        }
+        if (allDigits) {
+            // Up to four digits read as one cardinal; longer runs digit by digit.
+            std::string spelled;
+            if (word.size() <= 4 && (word.size() == 1 || word[0] != '0')) {
+                unsigned value = 0;
+                for (uint32_t cp : word) {
+                    value = value * 10 + static_cast<unsigned>(cp - '0');
+                }
+                spelled = irishCardinal(value);
+            } else {
+                for (uint32_t cp : word) {
+                    spelled += irishCardinal(static_cast<unsigned>(cp - '0')) + " ";
+                }
+            }
+            const std::vector<Phoneme> phonemes = irishPhonemesCore(spelled);
+            result.insert(result.end(), phonemes.begin(), phonemes.end());
+            appendGap();
+        } else {
+            const std::string ipa = irishWordIpa(word);
+            if (!ipa.empty()) {
+                const std::vector<Phoneme> phonemes = parseIpa(ipa);
+                result.insert(result.end(), phonemes.begin(), phonemes.end());
+                appendGap();
+            }
+        }
+        word.clear();
+    };
+
+    while (pos < text.size()) {
+        uint32_t cp = 0;
+        if (!decodeUtf8(text, pos, cp)) {
+            throw std::invalid_argument("invalid UTF-8 in text");
+        }
+        cp = lowerCodePoint(cp);
+        if (isWordCodePoint(cp)) {
+            word.push_back(cp);
+            continue;
+        }
+        flush();
+        if (cp == ',') {
+            appendPause(",");
+        } else if (cp == '?') {
+            appendPause("?");
+        } else if (cp == '!') {
+            appendPause("!");
+        } else if (cp == '.' || cp == ';' || cp == ':' || cp == 0x2026) {
+            appendPause(".");
+        }
+    }
+    flush();
+
+    while (!result.empty() && result.back().name == "|") {
+        result.pop_back();
+    }
+    return result;
+}
+
 } // namespace
 
 std::vector<Phoneme> phonemizeSpanish(std::string_view text) {
@@ -2819,6 +3257,10 @@ std::vector<Phoneme> phonemizeItalian(std::string_view text) {
 
 std::vector<Phoneme> phonemizeWelsh(std::string_view text) {
     return welshPhonemesCore(text);
+}
+
+std::vector<Phoneme> phonemizeIrish(std::string_view text) {
+    return irishPhonemesCore(text);
 }
 
 std::vector<Phoneme> phonemizeScottishGaelic(std::string_view text) {
@@ -2837,6 +3279,8 @@ std::string_view languageTag(Language language) {
         return "cy";
     case Language::ScottishGaelic:
         return "gd";
+    case Language::Irish:
+        return "ga";
     }
     return "";
 }
@@ -2853,11 +3297,13 @@ std::string_view languageName(Language language) {
         return "Welsh";
     case Language::ScottishGaelic:
         return "Scottish Gaelic";
+    case Language::Irish:
+        return "Irish";
     }
     return "Unknown";
 }
 
-std::vector<std::string> languageTags() { return {"en", "es", "it", "cy", "gd"}; }
+std::vector<std::string> languageTags() { return {"en", "es", "it", "cy", "gd", "ga"}; }
 
 Language languageFromTag(std::string_view tag) {
     const std::string lowered = asciiLower(tag);
@@ -2881,8 +3327,11 @@ Language languageFromTag(std::string_view tag) {
     if (primary == "gd") {
         return Language::ScottishGaelic;
     }
+    if (primary == "ga") {
+        return Language::Irish;
+    }
     throw std::invalid_argument("unsupported language tag: " +
-                                std::string(tag) + " (supported: en, es, it, cy, gd)");
+                                std::string(tag) + " (supported: en, es, it, cy, gd, ga)");
 }
 
 std::vector<Phoneme> phonemize(std::string_view text, Language language) {
@@ -2897,6 +3346,8 @@ std::vector<Phoneme> phonemize(std::string_view text, Language language) {
         return phonemizeWelsh(text);
     case Language::ScottishGaelic:
         return phonemizeScottishGaelic(text);
+    case Language::Irish:
+        return phonemizeIrish(text);
     }
     throw std::invalid_argument("unsupported language");
 }

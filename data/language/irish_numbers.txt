@@ -1,0 +1,155 @@
+# Built-in Irish number words and lexicon (text front end v1, #103).
+#
+# Counting forms (the a-prefix forms) are used in isolation. Compounds join
+# with spaces: 101 is "céad a haon". Composed hundreds and thousands use the
+# multiplier words below, with the lenition or eclipsis the multiplier takes.
+#
+# Sources: the tens (20-90) and céad/míle were checked against
+# https://ling-app.com/blog/irish-numbers/. Hundreds and thousands were checked
+# against focloir.ie (https://www.focloir.ie/en/dictionary/ei/hundred and
+# .../ei/thousand): dhá chéad, ceithre chéad, ocht gcéad (in "ocht gcéad déag"),
+# dhá mhíle, ceithre mhíle. The Wiktionary míle entry gives mhíle as the
+# lenited radical and eclipsis as not applicable. Still unverified from an opened
+# page: trí chéad, seacht gcéad (a search snippet agrees), naoi gcéad, trí/cúig/sé mhíle,
+# seacht míle, ocht míle, naoi míle.
+# Lexicon entries: is (Wiktionary, /(i)sˠ/ before nouns), gaeilge (Wikipedia
+# Irish orthography, /ˈɡeːlʲɟə/), agus (Wikipedia orthography), an and tá are
+# unchanged and unverified against a dictionary.
+
+schema 1
+name formant-builtin
+author Formant contributors
+description Irish cardinal words and exceptions
+license AGPL-3.0-or-later
+version 1.0.0
+
+cardinal 0 nialas
+cardinal 1 a haon
+cardinal 2 a dó
+cardinal 3 a trí
+cardinal 4 a ceathair
+cardinal 5 a cúig
+cardinal 6 a sé
+cardinal 7 a seacht
+cardinal 8 a hocht
+cardinal 9 a naoi
+cardinal 10 a deich
+cardinal 11 a haon déag
+cardinal 12 a dó dhéag
+cardinal 13 a trí déag
+cardinal 14 a ceathair déag
+cardinal 15 a cúig déag
+cardinal 16 a sé déag
+cardinal 17 a seacht déag
+cardinal 18 a hocht déag
+cardinal 19 a naoi déag
+cardinal 20 fiche
+cardinal 21 fiche a haon
+cardinal 22 fiche a dó
+cardinal 23 fiche a trí
+cardinal 24 fiche a ceathair
+cardinal 25 fiche a cúig
+cardinal 26 fiche a sé
+cardinal 27 fiche a seacht
+cardinal 28 fiche a hocht
+cardinal 29 fiche a naoi
+cardinal 30 tríocha
+cardinal 31 tríocha a haon
+cardinal 32 tríocha a dó
+cardinal 33 tríocha a trí
+cardinal 34 tríocha a ceathair
+cardinal 35 tríocha a cúig
+cardinal 36 tríocha a sé
+cardinal 37 tríocha a seacht
+cardinal 38 tríocha a hocht
+cardinal 39 tríocha a naoi
+cardinal 40 daichead
+cardinal 41 daichead a haon
+cardinal 42 daichead a dó
+cardinal 43 daichead a trí
+cardinal 44 daichead a ceathair
+cardinal 45 daichead a cúig
+cardinal 46 daichead a sé
+cardinal 47 daichead a seacht
+cardinal 48 daichead a hocht
+cardinal 49 daichead a naoi
+cardinal 50 caoga
+cardinal 51 caoga a haon
+cardinal 52 caoga a dó
+cardinal 53 caoga a trí
+cardinal 54 caoga a ceathair
+cardinal 55 caoga a cúig
+cardinal 56 caoga a sé
+cardinal 57 caoga a seacht
+cardinal 58 caoga a hocht
+cardinal 59 caoga a naoi
+cardinal 60 seasca
+cardinal 61 seasca a haon
+cardinal 62 seasca a dó
+cardinal 63 seasca a trí
+cardinal 64 seasca a ceathair
+cardinal 65 seasca a cúig
+cardinal 66 seasca a sé
+cardinal 67 seasca a seacht
+cardinal 68 seasca a hocht
+cardinal 69 seasca a naoi
+cardinal 70 seachtó
+cardinal 71 seachtó a haon
+cardinal 72 seachtó a dó
+cardinal 73 seachtó a trí
+cardinal 74 seachtó a ceathair
+cardinal 75 seachtó a cúig
+cardinal 76 seachtó a sé
+cardinal 77 seachtó a seacht
+cardinal 78 seachtó a hocht
+cardinal 79 seachtó a naoi
+cardinal 80 ochtó
+cardinal 81 ochtó a haon
+cardinal 82 ochtó a dó
+cardinal 83 ochtó a trí
+cardinal 84 ochtó a ceathair
+cardinal 85 ochtó a cúig
+cardinal 86 ochtó a sé
+cardinal 87 ochtó a seacht
+cardinal 88 ochtó a hocht
+cardinal 89 ochtó a naoi
+cardinal 90 nócha
+cardinal 91 nócha a haon
+cardinal 92 nócha a dó
+cardinal 93 nócha a trí
+cardinal 94 nócha a ceathair
+cardinal 95 nócha a cúig
+cardinal 96 nócha a sé
+cardinal 97 nócha a seacht
+cardinal 98 nócha a hocht
+cardinal 99 nócha a naoi
+
+# hundred DIGIT WORDS: the multiplier before céad for 100-900.
+hundred 1 céad
+hundred 2 dhá chéad
+hundred 3 trí chéad
+hundred 4 ceithre chéad
+hundred 5 cúig chéad
+hundred 6 sé chéad
+hundred 7 seacht gcéad
+hundred 8 ocht gcéad
+hundred 9 naoi gcéad
+
+# thousand DIGIT WORDS: the multiplier before míle for 1000-9000.
+thousand 1 míle
+thousand 2 dhá mhíle
+thousand 3 trí mhíle
+thousand 4 ceithre mhíle
+thousand 5 cúig mhíle
+thousand 6 sé mhíle
+thousand 7 seacht míle
+thousand 8 ocht míle
+thousand 9 naoi míle
+
+# Exceptions lexicon: word WORD IPA. Words whose spelling breaks the v1 rules.
+word is ɪsˠ
+word agus ˈaɡəsˠ
+word an ənˠ
+word tá tˠɑː
+word gaeilge ˈɡeːlʲɟə
+word éire ˈeːɾʲə

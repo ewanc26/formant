@@ -280,3 +280,13 @@ Sources checked (pages opened unless noted):
 - Wikipedia "Scottish Gaelic grammar": counting form *a dhà dheug* (12).
 - Wikipedia "Scottish Gaelic phonology": vowel and consonant values quoted above.
 - Not opened: Omniglot and polyglotclub (403), Wikipedia Scottish Gaelic numerals (404), Highland Council toolkit (404), learngaelic grammar_hacks (no 21+ forms). Am Faclair Beag and Dwelly were not reached.
+
+## Built-in Irish number words and exceptions (v1)
+
+Irish cardinals (0-9999) and a small exceptions lexicon are shipped in `data/language/irish_numbers.txt` and embedded at configure time as `formant/irish_data.h`. The number words are the counting (a-prefix) forms, used in isolation and joined by spaces: `101` is *céad a haon*, `2026` is *dhá mhíle fiche a sé*. Directives:
+
+- `cardinal N WORDS` gives 0-99 (`cardinal 0 nialas`, `cardinal 11 a haon déag`).
+- `hundred D WORDS` and `thousand D WORDS` give the multiplier form for digits 1-9 (`hundred 2 dhá chéad`, `thousand 2 dhá mhíle`).
+- `word WORD IPA` is a lexicon exception that bypasses the spelling rules (`word agus ˈaɡəsˠ`).
+
+Only the counting forms are used; counted-noun forms and initial mutations are not. Sourcing: `dhá chéad`, `ceithre chéad`, `ocht gcéad` (in *ocht gcéad déag*), `dhá mhíle` and `ceithre mhíle` were checked against focloir.ie. `trí chéad`, `seacht gcéad`, `naoi gcéad`, `trí mhíle`, `seacht míle`, `ocht míle` and `naoi míle` are not yet checked against an opened page (see the header of the data file).
