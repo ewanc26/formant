@@ -1897,6 +1897,43 @@ int main() {
             CHECK(std::abs(f[i] - g[i]) < 1e-6);
         }
     }
+    // Contours and sagittal areas (#117).
+    {
+        const std::vector<Point2> control = {{0.0, 0.0}, {1.0, 2.0}, {2.0, 0.0}, {3.0, 1.0}};
+        const std::vector<Point2> curve = bsplineCurve(control, 50);
+        CHECK(curve.size() == 50);
+        CHECK(std::abs(curve.front().x) < 1e-12 && std::abs(curve.front().y) < 1e-12);
+        CHECK(std::abs(curve.back().x - 3.0) < 1e-12 && std::abs(curve.back().y - 1.0) < 1e-12);
+
+        // Straight walls at +-2 cm around a centreline along x give equal areas.
+        std::vector<Point2> centre;
+        for (int i = 0; i <= 10; ++i) {
+            centre.push_back({static_cast<double>(i), 0.0});
+        }
+        const std::vector<std::vector<Point2>> tube = {
+            {{0.0, 2.0}, {10.0, 2.0}}, {{0.0, -2.0}, {10.0, -2.0}}};
+        const std::vector<double> straight = sagittalAreas(centre, tube, 1.0, 0.1);
+        CHECK(straight.size() == 10);
+        for (double a : straight) {
+            CHECK(std::abs(a - 2.0) < 1e-12);
+        }
+
+        // A tongue segment 0.5 cm from the centreline at x = 4.5 narrows only
+        // section 4, and that changes the resonances.
+        auto constricted = tube;
+        constricted.push_back({{4.5, 0.5}, {5.5, 0.5}});
+        const std::vector<double> narrow = sagittalAreas(centre, constricted, 1.0, 0.1);
+        CHECK(std::abs(narrow[4] - 0.5) < 1e-12);
+        CHECK(std::abs(narrow[0] - 2.0) < 1e-12);
+        const std::vector<double> plain = tubeResonances(straight, 1.0, 8000.0, 4);
+        const std::vector<double> shaped = tubeResonances(narrow, 1.0, 8000.0, 4);
+        CHECK(plain.size() == 4 && shaped.size() == 4);
+        bool moved = false;
+        for (std::size_t i = 0; i < plain.size() && i < shaped.size(); ++i) {
+            moved = moved || std::abs(plain[i] - shaped[i]) / plain[i] > 0.01;
+        }
+        CHECK(moved);
+    }
     CHECK(names(phonemize("ma\u00F1ana", Language::Spanish)) ==
           std::vector<std::string>({"m", "a", "\u0272", "a", "n", "a"}));
     CHECK(names(phonemize("zapato", Language::Spanish)) ==

@@ -1,7 +1,9 @@
 #include "formant/area.h"
 
+#include <algorithm>
 #include <cmath>
 #include <complex>
+#include <limits>
 #include <stdexcept>
 
 namespace formant {
@@ -67,6 +69,114 @@ std::vector<double> tubeResonances(const std::vector<double> &areasCm2,
         resonances.push_back(frequencies[i] + offset * kScanStepHz);
     }
     return resonances;
+}
+
+namespace {
+
+// Cox-de Boor basis function of degree p over the knot vector.
+double basis(std::size_t i, std::size_t p, double t, const std::vector<double> &knots) {
+    if (p == 0) {
+        return (knots[i] <= t && t < knots[i + 1]) ? 1.0 : 0.0;
+    }
+    double value = 0.0;
+    const double d1 = knots[i + p] - knots[i];
+    if (d1 > 0.0) {
+        value += (t - knots[i]) / d1 * basis(i, p - 1, t, knots);
+    }
+    const double d2 = knots[i + p + 1] - knots[i + 1];
+    if (d2 > 0.0) {
+        value += (knots[i + p + 1] - t) / d2 * basis(i + 1, p - 1, t, knots);
+    }
+    return value;
+}
+
+double distanceToPolyline(const Point2 &p, const std::vector<Point2> &line) {
+    double best = std::numeric_limits<double>::infinity();
+    for (std::size_t i = 0; i + 1 < line.size(); ++i) {
+        const double ax = line[i].x, ay = line[i].y;
+        const double abx = line[i + 1].x - ax, aby = line[i + 1].y - ay;
+        const double len2 = abx * abx + aby * aby;
+        double t = len2 > 0.0 ? ((p.x - ax) * abx + (p.y - ay) * aby) / len2 : 0.0;
+        t = std::max(0.0, std::min(1.0, t));
+        const double dx = p.x - (ax + t * abx);
+        const double dy = p.y - (ay + t * aby);
+        best = std::min(best, std::sqrt(dx * dx + dy * dy));
+    }
+    return best;
+}
+
+} // namespace
+
+std::vector<Point2> bsplineCurve(const std::vector<Point2> &control, std::size_t samples) {
+    if (control.size() < 2) {
+        throw std::invalid_argument("bsplineCurve: need at least two control points");
+    }
+    if (samples < 2) {
+        throw std::invalid_argument("bsplineCurve: need at least two samples");
+    }
+    const std::size_t k = control.size();
+    const std::size_t p = std::min<std::size_t>(3, k - 1);
+
+    // Clamped uniform knots: p+1 zeros, interior values, p+1 ones.
+    std::vector<double> knots;
+    for (std::size_t i = 0; i <= p; ++i) {
+        knots.push_back(0.0);
+    }
+    for (std::size_t i = 1; i + p < k; ++i) {
+        knots.push_back(static_cast<double>(i) / static_cast<double>(k - p));
+    }
+    for (std::size_t i = 0; i <= p; ++i) {
+        knots.push_back(1.0);
+    }
+
+    std::vector<Point2> curve;
+    curve.reserve(samples);
+    for (std::size_t s = 0; s < samples; ++s) {
+        // Sample [0, 1]; the last point is evaluated at 1 - epsilon to stay in
+        // the last knot span, then replaced by the exact final control point.
+        const double t = s + 1 == samples ? 1.0 : static_cast<double>(s) / static_cast<double>(samples - 1);
+        const double tt = std::min(t, 1.0 - 1e-12);
+        Point2 point;
+        for (std::size_t i = 0; i < k; ++i) {
+            const double b = basis(i, p, tt, knots);
+            point.x += b * control[i].x;
+            point.y += b * control[i].y;
+        }
+        curve.push_back(point);
+    }
+    curve.front() = control.front();
+    curve.back() = control.back();
+    return curve;
+}
+
+std::vector<double> sagittalAreas(const std::vector<Point2> &centreline,
+                                  const std::vector<std::vector<Point2>> &walls,
+                                  double widthCm, double minAreaCm) {
+    if (centreline.size() < 2) {
+        throw std::invalid_argument("sagittalAreas: need at least two centreline points");
+    }
+    if (!(widthCm > 0.0) || !(minAreaCm > 0.0)) {
+        throw std::invalid_argument("sagittalAreas: width and minimum must be positive");
+    }
+    // One area per section between consecutive centreline points, taken at the
+    // section midpoint.
+    std::vector<double> areas;
+    areas.reserve(centreline.size() - 1);
+    for (std::size_t i = 0; i + 1 < centreline.size(); ++i) {
+        const Point2 mid{0.5 * (centreline[i].x + centreline[i + 1].x),
+                         0.5 * (centreline[i].y + centreline[i + 1].y)};
+        double halfWidth = std::numeric_limits<double>::infinity();
+        for (const auto &wall : walls) {
+            if (wall.size() >= 2) {
+                halfWidth = std::min(halfWidth, distanceToPolyline(mid, wall));
+            }
+        }
+        if (!std::isfinite(halfWidth)) {
+            throw std::invalid_argument("sagittalAreas: no wall polylines");
+        }
+        areas.push_back(std::max(minAreaCm, widthCm * halfWidth));
+    }
+    return areas;
 }
 
 } // namespace formant
