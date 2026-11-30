@@ -1603,7 +1603,7 @@ int main() {
     // Text front ends are language-tagged, but every module returns the same
     // phoneme sequence and feeds the same synthesiser. English stays default.
     CHECK(names(phonemize("Hello, world.", Language::English)) == hello);
-    CHECK(languageTags().size() == 4);
+    CHECK(languageTags().size() == 5);
     CHECK(languageTag(Language::English) == "en");
     CHECK(languageTag(Language::Spanish) == "es");
     CHECK(languageName(Language::English) == "English");
@@ -1799,6 +1799,47 @@ int main() {
           names(phonemize("pedwar cant", Language::Welsh)));
     CHECK(names(phonemize("600", Language::Welsh)) ==
           names(phonemize("chwe chant", Language::Welsh)));
+    // Scottish Gaelic (v1): tags, broad/slender consonants, lenition, length,
+    // initial stress and cardinal numbers.
+    CHECK(languageTag(Language::ScottishGaelic) == "gd");
+    CHECK(languageName(Language::ScottishGaelic) == "Scottish Gaelic");
+    CHECK(languageFromTag("gd-GB") == Language::ScottishGaelic);
+    CHECK(names(phonemize("aon", Language::ScottishGaelic)) ==
+          names(parseIpa("ˈɯːn")));
+    // Slender s is ʃ; broad s stays s.
+    CHECK(names(phonemize("si", Language::ScottishGaelic)) ==
+          names(parseIpa("ˈʃi")));
+    CHECK(names(phonemize("sa", Language::ScottishGaelic)) ==
+          names(parseIpa("ˈsa")));
+    // fh is silent: "fhear" reads as "ear".
+    CHECK(names(phonemize("fhear", Language::ScottishGaelic)) ==
+          names(phonemize("ear", Language::ScottishGaelic)));
+    // th is h and mh is w in broad contexts.
+    CHECK(names(phonemize("latha", Language::ScottishGaelic)) ==
+          names(parseIpa("ˈlaha")));
+    CHECK(names(phonemize("tàmh", Language::ScottishGaelic)) ==
+          names(parseIpa("ˈtaːw")));
+    // Grave accents lengthen the vowel.
+    CHECK(phonemize("bàn", Language::ScottishGaelic)[1].duration >
+          phonemize("ban", Language::ScottishGaelic)[1].duration);
+    // Numbers: 11 is aon deug, 21 is aon air fhichead, 12 is dhà dheug, 101 is ceud aon.
+    CHECK(names(phonemize("0", Language::ScottishGaelic)) ==
+          names(phonemize("neoni", Language::ScottishGaelic)));
+    CHECK(names(phonemize("11", Language::ScottishGaelic)) ==
+          names(phonemize("aon deug", Language::ScottishGaelic)));
+    CHECK(names(phonemize("21", Language::ScottishGaelic)) ==
+          names(phonemize("aon air fhichead", Language::ScottishGaelic)));
+    CHECK(names(phonemize("12", Language::ScottishGaelic)) ==
+          names(phonemize("dhà dheug", Language::ScottishGaelic)));
+    CHECK(names(phonemize("31", Language::ScottishGaelic)) ==
+          names(phonemize("aon deug air fhichead", Language::ScottishGaelic)));
+    CHECK(names(phonemize("1000", Language::ScottishGaelic)) ==
+          names(phonemize("mìle", Language::ScottishGaelic)));
+    CHECK(names(phonemize("2026", Language::ScottishGaelic)) ==
+          names(phonemize("dhà mhìle sia air fhichead", Language::ScottishGaelic)));
+    // The Room 101 check, in Gaelic: "seòmar 101" reads "seòmar ceud aon".
+    CHECK(names(phonemize("seòmar 101", Language::ScottishGaelic)) ==
+          names(phonemize("seòmar ceud aon", Language::ScottishGaelic)));
     CHECK(names(phonemize("ma\u00F1ana", Language::Spanish)) ==
           std::vector<std::string>({"m", "a", "\u0272", "a", "n", "a"}));
     CHECK(names(phonemize("zapato", Language::Spanish)) ==

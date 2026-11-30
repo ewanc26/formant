@@ -1,0 +1,138 @@
+# Built-in Scottish Gaelic number words (cardinals 0-9999, text front end v1).
+#
+# Lines are: cardinal N PHRASE (0-99), hundred H PHRASE (H = hundreds digit),
+# thousand T PHRASE (T = thousands digit). 0-9999 is composed in code as
+# thousands + hundreds + remainder, separated by spaces.
+#
+# Forms are checked against the sources named in docs/language-files.md.
+# 21-99 use the traditional "unit air tens" pattern; the 41-99 compounds
+# are not source-checked. See that document for details.
+
+schema 1
+name formant-builtin
+author Formant contributors
+description Scottish Gaelic cardinal words
+license AGPL-3.0-or-later
+version 1.0.0
+
+cardinal 0 neoni
+cardinal 1 aon
+cardinal 2 dhà
+cardinal 3 trì
+cardinal 4 ceithir
+cardinal 5 còig
+cardinal 6 sia
+cardinal 7 seachd
+cardinal 8 ochd
+cardinal 9 naoi
+cardinal 10 deich
+cardinal 11 aon deug
+cardinal 12 dhà dheug
+cardinal 13 trì deug
+cardinal 14 ceithir deug
+cardinal 15 còig deug
+cardinal 16 sia deug
+cardinal 17 seachd deug
+cardinal 18 ochd deug
+cardinal 19 naoi deug
+cardinal 20 fichead
+cardinal 21 aon air fhichead
+cardinal 22 dhà air fhichead
+cardinal 23 trì air fhichead
+cardinal 24 ceithir air fhichead
+cardinal 25 còig air fhichead
+cardinal 26 sia air fhichead
+cardinal 27 seachd air fhichead
+cardinal 28 ochd air fhichead
+cardinal 29 naoi air fhichead
+cardinal 30 deich air fhichead
+cardinal 31 aon deug air fhichead
+cardinal 32 dhà dheug air fhichead
+cardinal 33 trì deug air fhichead
+cardinal 34 ceithir deug air fhichead
+cardinal 35 còig deug air fhichead
+cardinal 36 sia deug air fhichead
+cardinal 37 seachd deug air fhichead
+cardinal 38 ochd deug air fhichead
+cardinal 39 naoi deug air fhichead
+cardinal 40 dà fhichead
+cardinal 41 aon air dà fhichead
+cardinal 42 dhà air dà fhichead
+cardinal 43 trì air dà fhichead
+cardinal 44 ceithir air dà fhichead
+cardinal 45 còig air dà fhichead
+cardinal 46 sia air dà fhichead
+cardinal 47 seachd air dà fhichead
+cardinal 48 ochd air dà fhichead
+cardinal 49 naoi air dà fhichead
+cardinal 50 deich air dhà fhichead
+cardinal 51 aon air deich air dhà fhichead
+cardinal 52 dhà air deich air dhà fhichead
+cardinal 53 trì air deich air dhà fhichead
+cardinal 54 ceithir air deich air dhà fhichead
+cardinal 55 còig air deich air dhà fhichead
+cardinal 56 sia air deich air dhà fhichead
+cardinal 57 seachd air deich air dhà fhichead
+cardinal 58 ochd air deich air dhà fhichead
+cardinal 59 naoi air deich air dhà fhichead
+cardinal 60 trì fichead
+cardinal 61 aon air trì fichead
+cardinal 62 dhà air trì fichead
+cardinal 63 trì air trì fichead
+cardinal 64 ceithir air trì fichead
+cardinal 65 còig air trì fichead
+cardinal 66 sia air trì fichead
+cardinal 67 seachd air trì fichead
+cardinal 68 ochd air trì fichead
+cardinal 69 naoi air trì fichead
+cardinal 70 deich air trì fichead
+cardinal 71 aon air deich air trì fichead
+cardinal 72 dhà air deich air trì fichead
+cardinal 73 trì air deich air trì fichead
+cardinal 74 ceithir air deich air trì fichead
+cardinal 75 còig air deich air trì fichead
+cardinal 76 sia air deich air trì fichead
+cardinal 77 seachd air deich air trì fichead
+cardinal 78 ochd air deich air trì fichead
+cardinal 79 naoi air deich air trì fichead
+cardinal 80 ceithir fichead
+cardinal 81 aon air ceithir fichead
+cardinal 82 dhà air ceithir fichead
+cardinal 83 trì air ceithir fichead
+cardinal 84 ceithir air ceithir fichead
+cardinal 85 còig air ceithir fichead
+cardinal 86 sia air ceithir fichead
+cardinal 87 seachd air ceithir fichead
+cardinal 88 ochd air ceithir fichead
+cardinal 89 naoi air ceithir fichead
+cardinal 90 deich air ceithir fichead
+cardinal 91 aon air deich air ceithir fichead
+cardinal 92 dhà air deich air ceithir fichead
+cardinal 93 trì air deich air ceithir fichead
+cardinal 94 ceithir air deich air ceithir fichead
+cardinal 95 còig air deich air ceithir fichead
+cardinal 96 sia air deich air ceithir fichead
+cardinal 97 seachd air deich air ceithir fichead
+cardinal 98 ochd air deich air ceithir fichead
+cardinal 99 naoi air deich air ceithir fichead
+hundred 1 ceud
+hundred 2 dhà cheud
+hundred 3 trì ceud
+hundred 4 ceithir cheud
+hundred 5 còig ceud
+hundred 6 sia ceud
+hundred 7 seachd ceud
+hundred 8 ochd ceud
+hundred 9 naoi ceud
+thousand 1 mìle
+thousand 2 dhà mhìle
+thousand 3 trì mìle
+thousand 4 ceithir mìle
+thousand 5 còig mìle
+thousand 6 sia mìle
+thousand 7 seachd mìle
+thousand 8 ochd mìle
+thousand 9 naoi mìle
+
+# Lexicon: exceptions to the orthography rules, as ASCII spelling and IPA.
+word is ɪʃ

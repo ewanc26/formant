@@ -257,3 +257,26 @@ Welsh cardinals (0–9999) are shipped in `data/language/welsh_numbers.txt` and 
 Mutations, consonant length, and dates or currency are not part of v1.
 
 Sourcing (Wikipedia *Welsh numerals* and *Welsh phonology*): 2000 is *dwy fil*; 41 is *deugain ac un*; 200–900 and 1000 are as listed. Vocalised *w* is [ʊ]; final-syllable *y* is [ɨ] and non-final *y* is [ə]; *Cymraeg* and *Caerdydd* are stressed on the final syllable, so their lexicon entries stay. Still unverified: 3000–9000 (*tair mil*, *pedair mil* etc.; Languages and Numbers gives *tri mil* and *pedwar mil*, which conflicts), 42–49 (extrapolated from 41), 51–59, 99 and the other 2-digit forms. Omniglot returned HTTP 403 and could not be checked. Consonant length is not marked.
+## Built-in Scottish Gaelic number words and front end (v1)
+
+Scottish Gaelic (`gd`) cardinals (0–9999) are shipped in `data/language/gaelic_numbers.txt` and embedded at configure time as `formant/gaelic_data.h`. The file has three line kinds: `cardinal N PHRASE` for 0–99, `hundred H PHRASE` for the hundreds digit and `thousand T PHRASE` for the thousands digit. Values 0–9999 are joined with spaces (`2026` is *dhà mhìle sia air fhichead*, `101` is *ceud aon*). The `word SPELLING IPA` lines are the exception lexicon; v1 has only `is`.
+
+What v1 covers: broad and slender consonants (a, o, u broad; e, i slender; s before a slender vowel is ʃ; l and n slender are ʎ and ɲ), the lenition digraphs (`bh`, `mh`, `dh`, `gh`, `th`, `ph`, `fh`, `ch`), `ng` as ŋ, vowel pairs (`ao`, `eu`, `ea`, `ei`, `oi`, `ui`), length from grave accents (`à è ì ò ù`), and initial stress.
+
+Dialect and limits:
+- Western (north-western) Scottish Gaelic, which the Wikipedia phonology article discusses most. Its statement that plain stops are unaspirated and voiceless applies to the north-west; the same article says east and south dialects voice them. The b/d/g values are therefore one dialect's choice, not a universal fact.
+- `fh` is silent everywhere (Wikipedia phonology: lenited f is "silent"). `dh`/`gh` are [ɣ] broad and [j] slender, `th` is [h], and `mh` is [w] broad and [v] slender; these are unverified against a phonology source.
+- Palatal stops are not modelled; slender consonants use the plain stop.
+- Vowel pairs checked against Wikipedia phonology: `ao` [ɯː] and `ei` [e] match; `oi` uses [ɔ] (source also lists [ɤ]). `eu` ([eː] or [ia], dialect-dependent), `ea` ([ʲa], [e] or [ɛ]) and `ui` ([u], [ɯi] or [uːi]) are not changed: the source does not settle one value, so `eu` ([ɛu]) and `ui` ([ɯ]) remain assumptions.
+- Acute accents (á é í ó ú) do not mark length.
+- Numbers: 21–99 use the traditional vigesimal *unit air tens* linking word, for example *aon air fhichead* (21), *dhà air fhichead* (22) and *aon deug air fhichead* (31). The linking word is `air`, not `is`. Units with 40–90 (for example 41, 51) are built by the same pattern without a source check. Newer *fichead 's a* forms are not generated.
+- The teens after `dhà` lenite: *dhà dheug* (12), confirmed by learngaelic.net's numbers page, and the Wikipedia Scottish Gaelic grammar counting form (*a dhà dheug*).
+- `ceud aon` gets no conjunction between hundreds and the rest; this is not checked.
+- Not handled: dates, times, ordinals, currency, abbreviations, vowel-pair checks against accents (for example *fhèin*), and lenition or eclipsis from grammar.
+
+Sources checked (pages opened unless noted):
+- Wiktionary *air fhichead* and *fichead* entries: *air* is the linking word in *trì air fhichead* (23) and *trì deug air fhichead* (33), and *deich air fhichead* is 30. The *fichead 's a* forms are given as a separate option.
+- learngaelic.net `fichead-facal/ff-numbers.jsp`: *dhà dheug*, lenited deug after dhà.
+- Wikipedia "Scottish Gaelic grammar": counting form *a dhà dheug* (12).
+- Wikipedia "Scottish Gaelic phonology": vowel and consonant values quoted above.
+- Not opened: Omniglot and polyglotclub (403), Wikipedia Scottish Gaelic numerals (404), Highland Council toolkit (404), learngaelic grammar_hacks (no 21+ forms). Am Faclair Beag and Dwelly were not reached.

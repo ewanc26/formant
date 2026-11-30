@@ -156,6 +156,15 @@ configure_file(
     @ONLY
 )
 
+# Scottish Gaelic number words (v1 text front end) are embedded the same way.
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS data/language/gaelic_numbers.txt)
+file(READ data/language/gaelic_numbers.txt GAELIC_NUMBER_BUILTIN_DATA)
+configure_file(
+    src/gaelic_data.h.in
+    ${CMAKE_CURRENT_BINARY_DIR}/generated/formant/gaelic_data.h
+    @ONLY
+)
+
 # #123: the demo song and scale tables are inspectable data, embedded so the
 # CLI keeps its no-runtime-dependency contract. User files are parsed with the
 # same versioned format and checksum rules.
