@@ -191,6 +191,10 @@ renders byte-for-byte against the compiled voices) and two are original
 samples. Licensing guidance for shared voices is in
 [voice-ecosystem.md](voice-ecosystem.md).
 
+## Articulatory tube (first slice)
+
+`tubeResonances` in `include/formant/area.h` derives resonances from a tube's cross-sectional areas, offline. It is not used by the renderer. See `docs/articulatory.md` for the planned path from area functions to the phoneme table (#117–#121).
+
 ## Possible extensions
 
 - More language front ends (French, German, Italian) behind the same registry.
