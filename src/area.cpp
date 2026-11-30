@@ -8,6 +8,7 @@ namespace formant {
 
 namespace {
 
+constexpr double kPi = 3.14159265358979323846;
 constexpr double kSpeedOfSoundCmPerS = 35000.0;
 constexpr double kScanStepHz = 2.0;
 
@@ -16,7 +17,7 @@ constexpr double kScanStepHz = 2.0;
 // lossless transmission line of characteristic impedance 1/area.
 std::complex<double> glottalImpedance(const std::vector<double> &areas, double lengthCm,
                                       double frequencyHz) {
-    const double k = 2.0 * M_PI * frequencyHz / kSpeedOfSoundCmPerS;
+    const double k = 2.0 * kPi * frequencyHz / kSpeedOfSoundCmPerS;
     const std::complex<double> j(0.0, 1.0);
     std::complex<double> z = 0.0; // lips: open end, pressure release
     for (std::size_t i = areas.size(); i-- > 0;) {
