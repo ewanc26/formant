@@ -18,16 +18,30 @@ Only area ratios matter, so scaling every area leaves the result unchanged.
 The tests check the uniform 17.5 cm tube against its quarter-wave resonances
 (500, 1500, 2500 and 3500 Hz) within 2%.
 
+## Contours and sagittal areas (#117)
+
+`bsplineCurve` evaluates a clamped cubic B-spline through control points, so
+a tongue, lip or jaw contour is a few control points rather than a list of
+samples. `sagittalAreas` takes a centreline from the glottis to the lips and a
+set of wall polylines (palate, pharynx, tongue surface, lips). Each section's
+area is its sagittal half-width, the distance to the nearest wall at the
+section midpoint, times a width constant, with a floor so closures stay
+positive. Only ratios reach the solver, so the width constant does not change
+resonances. The tests check the spline endpoints, uniform areas for straight
+walls, and that a 0.5 cm tongue segment narrows only its own section and
+shifts the resonances.
+
 ## What does not ship yet
 
 - Not used by the renderer. The synthesiser still reads four formant bands
   per phoneme from the phoneme table, as `AGENTS.md` and `docs/design.md`
   require.
-- No midsagittal contour to area function mapping (#117), no IPA to
-  articulator targets (#119), no articulatory dynamics (#120), no nasal or
+- No IPA to articulator targets (#119), no articulatory dynamics (#120), no nasal or
   subglottal coupling (#121), and no non-pulmonic mechanisms (#116).
 - Lip radiation and losses are ignored, so the higher resonances drift a
   little from measured speech.
+- The wall polylines are not fitted to any subject's anatomy. The next step
+  is a documented template and its source.
 - The model is a physics-based solver. The neural two-stage design proposed
   earlier is not part of this repository, because the engine must stay
   deterministic and dependency-free.
