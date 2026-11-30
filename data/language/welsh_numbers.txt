@@ -1,0 +1,150 @@
+# Built-in Welsh number words (cardinals 0-9999, #103 v1).
+#
+# Lines are "cardinal N WORDS", "hundred H WORDS" (H = 1..9 for 100..900),
+# "thousand T WORDS" (T = 1..9 for 1000..9000) and "stress NAME INDEX".
+# Composition (code): thousand + hundred + link + rest. The link is "ac" before
+# a vowel or w/y, otherwise "a" (cant ac un, cant a deg). Welsh mutations inside
+# hundred/thousand forms are listed here, not computed in code.
+#
+# Sources (#103 v1 refinement): Wikipedia "Welsh numerals" gives dwy fil (2000),
+# deugain ac un (41), hanner cant, trigain, pedwar ugain and the 90/91 forms;
+# Wikipedia "Welsh phonology" gives the stress and vowel rules. Languages and
+# Numbers agrees on the hundreds but gives "dau vil" (2000) and "tri mil" (3000),
+# which conflict with Wikipedia and with the masculine-agreement reading; the
+# thousands 3000-9000 are NOT verified. Omniglot could not be fetched (HTTP 403).
+# 42-49 follow the 41 pattern ("deugain a X") and are NOT individually sourced.
+# 51-59, 99 and the other 2-digit forms follow the traditional pattern and are
+# NOT individually verified.
+
+schema 1
+name formant-builtin
+author Formant contributors
+description Welsh cardinal words
+license AGPL-3.0-or-later
+version 1.0.0
+
+cardinal 0 dim
+cardinal 1 un
+cardinal 2 dau
+cardinal 3 tri
+cardinal 4 pedwar
+cardinal 5 pump
+cardinal 6 chwech
+cardinal 7 saith
+cardinal 8 wyth
+cardinal 9 naw
+cardinal 10 deg
+cardinal 11 un ar ddeg
+cardinal 12 deuddeg
+cardinal 13 tri ar ddeg
+cardinal 14 pedwar ar ddeg
+cardinal 15 pymtheg
+cardinal 16 un ar bymtheg
+cardinal 17 dau ar bymtheg
+cardinal 18 deunaw
+cardinal 19 pedwar ar bymtheg
+cardinal 20 ugain
+cardinal 21 un ar hugain
+cardinal 22 dau ar hugain
+cardinal 23 tri ar hugain
+cardinal 24 pedwar ar hugain
+cardinal 25 pump ar hugain
+cardinal 26 chwech ar hugain
+cardinal 27 saith ar hugain
+cardinal 28 wyth ar hugain
+cardinal 29 naw ar hugain
+cardinal 30 deg ar hugain
+cardinal 31 un ar ddeg ar hugain
+cardinal 32 deuddeg ar hugain
+cardinal 33 tri ar ddeg ar hugain
+cardinal 34 pedwar ar ddeg ar hugain
+cardinal 35 pymtheg ar hugain
+cardinal 36 un ar bymtheg ar hugain
+cardinal 37 dau ar bymtheg ar hugain
+cardinal 38 deunaw ar hugain
+cardinal 39 pedwar ar bymtheg ar hugain
+cardinal 40 deugain
+cardinal 41 deugain ac un
+cardinal 42 deugain a dau
+cardinal 43 deugain a tri
+cardinal 44 deugain a pedwar
+cardinal 45 deugain a pump
+cardinal 46 deugain a chwech
+cardinal 47 deugain a saith
+cardinal 48 deugain a wyth
+cardinal 49 deugain a naw
+cardinal 50 hanner cant
+cardinal 51 un ar hanner cant
+cardinal 52 dau ar hanner cant
+cardinal 53 tri ar hanner cant
+cardinal 54 pedwar ar hanner cant
+cardinal 55 pump ar hanner cant
+cardinal 56 chwech ar hanner cant
+cardinal 57 saith ar hanner cant
+cardinal 58 wyth ar hanner cant
+cardinal 59 naw ar hanner cant
+cardinal 60 trigain
+cardinal 61 un a thrigain
+cardinal 62 dau a thrigain
+cardinal 63 tri a thrigain
+cardinal 64 pedwar a thrigain
+cardinal 65 pump a thrigain
+cardinal 66 chwech a thrigain
+cardinal 67 saith a thrigain
+cardinal 68 wyth a thrigain
+cardinal 69 naw a thrigain
+cardinal 70 deg a thrigain
+cardinal 71 un ar ddeg a thrigain
+cardinal 72 deuddeg a thrigain
+cardinal 73 tri ar ddeg a thrigain
+cardinal 74 pedwar ar ddeg a thrigain
+cardinal 75 pymtheg a thrigain
+cardinal 76 un ar bymtheg a thrigain
+cardinal 77 dau ar bymtheg a thrigain
+cardinal 78 deunaw a thrigain
+cardinal 79 pedwar ar bymtheg a thrigain
+cardinal 80 pedwar ugain
+cardinal 81 un a phedwar ugain
+cardinal 82 dau a phedwar ugain
+cardinal 83 tri a phedwar ugain
+cardinal 84 pedwar a phedwar ugain
+cardinal 85 pump a phedwar ugain
+cardinal 86 chwech a phedwar ugain
+cardinal 87 saith a phedwar ugain
+cardinal 88 wyth a phedwar ugain
+cardinal 89 naw a phedwar ugain
+cardinal 90 deg a phedwar ugain
+cardinal 91 un ar ddeg a phedwar ugain
+cardinal 92 deuddeg a phedwar ugain
+cardinal 93 tri ar ddeg a phedwar ugain
+cardinal 94 pedwar ar ddeg a phedwar ugain
+cardinal 95 pymtheg a phedwar ugain
+cardinal 96 un ar bymtheg a phedwar ugain
+cardinal 97 dau ar bymtheg a phedwar ugain
+cardinal 98 deunaw a phedwar ugain
+cardinal 99 pedwar ar bymtheg a phedwar ugain
+
+hundred 1 cant
+hundred 2 dau gant
+hundred 3 tri chant
+hundred 4 pedwar cant
+hundred 5 pum cant
+hundred 6 chwe chant
+hundred 7 saith cant
+hundred 8 wyth cant
+hundred 9 naw cant
+
+thousand 1 mil
+thousand 2 dwy fil
+thousand 3 tair mil
+thousand 4 pedair mil
+thousand 5 pum mil
+thousand 6 chwe mil
+thousand 7 saith mil
+thousand 8 wyth mil
+thousand 9 naw mil
+
+# stress NAME INDEX: a lexicon exception, the 0-based syllable (vowel cluster)
+# that is stressed. Plain penultimate stress is the default.
+stress cymraeg 1
+stress caerdydd 1
