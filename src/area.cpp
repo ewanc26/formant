@@ -179,42 +179,74 @@ std::vector<double> sagittalAreas(const std::vector<Point2> &centreline,
     return areas;
 }
 
-std::vector<double> vowelAreas(double height, double backness, double rounding) {
-    const auto clamp01 = [](double v) { return std::max(0.0, std::min(1.0, v)); };
-    height = clamp01(height);
-    backness = clamp01(backness);
-    rounding = clamp01(rounding);
-
-    // Palate wall at y = 2 cm; centreline at y = 1 cm; tongue body rises towards
-    // the palate near the constriction. Gap runs from 0.2 cm (close) to 2 cm (open).
+// Builds the tract from a constriction position (cm from the glottis), a
+// tongue-palate aperture (cm), a bump width (cm) and a lip-end rounding factor.
+// Shared by vowels and consonants so both use the same illustrative walls.
+std::vector<double> tractAreas(double constrictionX, double gap, double spread, double rounding) {
     const double palateY = 2.0;
     const double centreY = 1.0;
-    const double gap = 0.2 + 1.8 * height;
-    const double constrictionX = 12.0 - 7.0 * backness; // cm from the glottis
-    const double spread = 3.0;                           // cm, tongue bump width
 
     const std::size_t n = kVowelSections;
     const double step = kVowelTractCm / static_cast<double>(n);
     std::vector<Point2> centre;
     std::vector<Point2> palate;
     std::vector<Point2> tongue;
-    const std::vector<Point2> floor = {{0.0, 0.0}, {kVowelTractCm, 0.0}};
     for (std::size_t i = 0; i <= n; ++i) {
         const double x = step * static_cast<double>(i);
         const double d = (x - constrictionX) / spread;
-        const double lift = std::exp(-d * d); // 1 at the constriction, ~0 away
+        const double lift = std::exp(-d * d);
         centre.push_back({x, centreY});
         palate.push_back({x, palateY});
         tongue.push_back({x, palateY - gap * lift});
     }
+    const std::vector<Point2> floor = {{0.0, 0.0}, {kVowelTractCm, 0.0}};
 
     std::vector<double> areas = sagittalAreas(centre, {palate, tongue, floor}, 1.0, 0.05);
-    // Lip rounding narrows the last quarter of the tract.
     const std::size_t lipStart = n - n / 4;
     for (std::size_t i = lipStart; i < areas.size(); ++i) {
         areas[i] = std::max(0.05, areas[i] * (1.0 - 0.6 * rounding));
     }
     return areas;
+}
+
+std::vector<double> vowelAreas(double height, double backness, double rounding) {
+    const auto clamp01 = [](double v) { return std::max(0.0, std::min(1.0, v)); };
+    height = clamp01(height);
+    backness = clamp01(backness);
+    rounding = clamp01(rounding);
+    const double gap = 0.2 + 1.8 * height;             // 0.2 cm close .. 2 cm open
+    const double constrictionX = 12.0 - 7.0 * backness; // cm from the glottis
+    return tractAreas(constrictionX, gap, 3.0, rounding);
+}
+
+std::vector<double> consonantAreas(ConsonantPlace place, ConsonantManner manner) {
+    double constrictionX = 12.0;
+    switch (place) {
+    case ConsonantPlace::Labial:
+        constrictionX = 16.0;
+        break;
+    case ConsonantPlace::Alveolar:
+        constrictionX = 12.0;
+        break;
+    case ConsonantPlace::Velar:
+        constrictionX = 7.0;
+        break;
+    }
+    // A stop closes the tract (aperture reaches the centreline), a fricative
+    // leaves a narrow channel, and an approximant leaves a wide one.
+    double gap = 0.3;
+    switch (manner) {
+    case ConsonantManner::Stop:
+        gap = 1.0;
+        break;
+    case ConsonantManner::Fricative:
+        gap = 0.85;
+        break;
+    case ConsonantManner::Approximant:
+        gap = 0.3;
+        break;
+    }
+    return tractAreas(constrictionX, gap, 1.0, 0.0);
 }
 
 std::vector<double> vowelResonances(double height, double backness, double rounding,

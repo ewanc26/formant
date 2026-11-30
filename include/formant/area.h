@@ -56,4 +56,13 @@ std::vector<double> vowelAreas(double height, double backness, double rounding);
 std::vector<double> vowelResonances(double height, double backness, double rounding,
                                     std::size_t count);
 
+// Qualitative consonant constrictions (issue #119). A place sets where the
+// constriction sits along the tract (labial near the lips, velar near the
+// palate); a manner sets how far it closes (stop, fricative or approximant).
+// Same illustrative walls as the vowel model, so use these for ordering
+// checks only.
+enum class ConsonantPlace { Labial, Alveolar, Velar };
+enum class ConsonantManner { Stop, Fricative, Approximant };
+std::vector<double> consonantAreas(ConsonantPlace place, ConsonantManner manner);
+
 } // namespace formant
