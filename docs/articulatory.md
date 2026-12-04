@@ -44,12 +44,22 @@ Known gap: the model does not yet reproduce F1 openness. In a sample run
 That needs a better area template before any table value is trusted. Until
 then the derived frequencies are not written into the phoneme table.
 
+## Qualitative consonant constrictions (#119, second slice)
+
+`consonantAreas(place, manner)` uses the same illustrative walls as the vowel
+model. Place sets where the constriction sits: labial near the lips, alveolar
+in the middle, velar near the palate. Manner sets how far it closes: a stop
+closes the tract to the centreline, a fricative leaves a narrow channel, and
+an approximant leaves a wide one. The tests check that the narrowest section
+moves from labial to alveolar to velar, and that stop < fricative <
+approximant at the constriction. These are ordering checks only.
+
 ## What does not ship yet
 
 - Not used by the renderer. The synthesiser still reads four formant bands
   per phoneme from the phoneme table, as `AGENTS.md` and `docs/design.md`
   require.
-- No IPA-to-gesture mapping for consonants and no phoneme-table output yet (#119), no articulatory dynamics (#120), no nasal or
+- No IPA-to-gesture mapping from symbols, and no phoneme-table output yet (#119), no articulatory dynamics (#120), no nasal or
   subglottal coupling (#121), and no non-pulmonic mechanisms (#116).
 - Lip radiation and losses are ignored, so the higher resonances drift a
   little from measured speech.

@@ -1943,6 +1943,25 @@ int main() {
         CHECK(i.size() == 2 && u.size() == 2);
         CHECK(i[1] > u[1]);
     }
+    // Consonant constrictions (#119, qualitative): place moves the narrowest
+    // section; manner orders stop < fricative < approximant at the constriction.
+    {
+        const auto minIndex = [](const std::vector<double> &a) {
+            return static_cast<std::size_t>(std::min_element(a.begin(), a.end()) - a.begin());
+        };
+        const auto labial = consonantAreas(ConsonantPlace::Labial, ConsonantManner::Stop);
+        const auto alveolar = consonantAreas(ConsonantPlace::Alveolar, ConsonantManner::Stop);
+        const auto velar = consonantAreas(ConsonantPlace::Velar, ConsonantManner::Stop);
+        CHECK(minIndex(labial) > minIndex(alveolar));
+        CHECK(minIndex(alveolar) > minIndex(velar));
+
+        const auto stop = consonantAreas(ConsonantPlace::Alveolar, ConsonantManner::Stop);
+        const auto fric = consonantAreas(ConsonantPlace::Alveolar, ConsonantManner::Fricative);
+        const auto appr = consonantAreas(ConsonantPlace::Alveolar, ConsonantManner::Approximant);
+        const std::size_t at = minIndex(stop);
+        CHECK(stop[at] < fric[at]);
+        CHECK(fric[at] < appr[at]);
+    }
     CHECK(names(phonemize("ma\u00F1ana", Language::Spanish)) ==
           std::vector<std::string>({"m", "a", "\u0272", "a", "n", "a"}));
     CHECK(names(phonemize("zapato", Language::Spanish)) ==
