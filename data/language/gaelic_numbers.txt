@@ -136,3 +136,36 @@ thousand 9 naoi mìle
 
 # Lexicon: exceptions to the orthography rules, as ASCII spelling and IPA.
 word is ɪʃ
+
+# Dates, clock times, money and abbreviations (#103). Scottish Gaelic numerals
+# take a singular noun, so money is singular throughout. Day numbers are spoken
+# as cardinals; the dative/genitive date frame is not yet supported.
+month 1 Faoilleach
+month 2 Gearran
+month 3 Màrt
+month 4 Giblean
+month 5 Cèitean
+month 6 Ògmhios
+month 7 Iuchar
+month 8 Lùnastal
+month 9 Sultain
+month 10 Dàmhair
+month 11 Samhain
+month 12 Dùbhlachd
+hour 1 uair
+hour 2 dà uair
+hour 3 trì uairean
+hour 4 ceithir uairean
+hour 5 còig uairean
+hour 6 sia uairean
+hour 7 seachd uairean
+hour 8 ochd uairean
+hour 9 naoi uairean
+hour 10 deich uairean
+hour 11 aon uair deug
+hour 12 dà uair dheug
+money € aon euro euro
+money $ aon dolar dolar
+money £ aon phunnd punnd
+abbreviation msaa. mar sin air adhart
+abbreviation etc. mar sin air adhart

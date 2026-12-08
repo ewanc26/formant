@@ -153,3 +153,44 @@ word an ənˠ
 word tá tˠɑː
 word gaeilge ˈɡeːlʲɟə
 word éire ˈeːɾʲə
+
+# Dates, clock times, money and abbreviations (#103). Month names are the
+# genitive forms that follow "de", with lenition or prothesis as the genitive
+# requires. Irish numerals take a singular noun, so money is singular throughout.
+# Day numbers are spoken as cardinals; ordinal day forms are not yet supported.
+month 1 Eanáir
+month 2 Fheabhra
+month 3 Mhárta
+month 4 hAibreáin
+month 5 Bhealtaine
+month 6 Mheithimh
+month 7 Iúil
+month 8 Lúnasa
+month 9 Mheán Fómhair
+month 10 Dheireadh Fómhair
+month 11 Shamhna
+month 12 Nollag
+hour 1 a haon
+hour 2 a dó
+hour 3 a trí
+hour 4 a ceathair
+hour 5 a cúig
+hour 6 a sé
+hour 7 a seacht
+hour 8 a hocht
+hour 9 a naoi
+hour 10 a deich
+hour 11 a haon déag
+hour 12 a dó dhéag
+phrase date-article an
+phrase date-link de
+phrase oclock a chlog
+phrase quarter ceathrú tar éis
+phrase half leathuair tar éis
+money € aon euro euro
+money $ aon dollar dollar
+money £ aon punt punt
+abbreviation uas. uasal
+abbreviation dr. dochtúir
+abbreviation srl. agus araile
+abbreviation etc. agus araile

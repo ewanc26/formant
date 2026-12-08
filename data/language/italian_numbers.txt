@@ -135,3 +135,39 @@ stress musica 0
 stress fisica 0
 stress tavolo 0
 
+
+# Dates, clock times, money and abbreviations (#103). Phrases are used as written.
+month 1 gennaio
+month 2 febbraio
+month 3 marzo
+month 4 aprile
+month 5 maggio
+month 6 giugno
+month 7 luglio
+month 8 agosto
+month 9 settembre
+month 10 ottobre
+month 11 novembre
+month 12 dicembre
+phrase date-article il
+phrase day-one primo
+phrase hour-prefix le
+phrase hour-one l'una
+phrase hour-midnight mezzanotte
+phrase quarter e un quarto
+phrase half e mezza
+phrase minute-link e
+money € un euro euro
+money $ un dollaro dollari
+money £ una sterlina sterline
+abbreviation sig. signor
+abbreviation sig.ra signora
+abbreviation sig.na signorina
+abbreviation dott. dottor
+abbreviation dott.ssa dottoressa
+abbreviation prof. professor
+abbreviation prof.ssa professoressa
+abbreviation ing. ingegnere
+abbreviation avv. avvocato
+abbreviation pag. pagina
+abbreviation ecc. eccetera
