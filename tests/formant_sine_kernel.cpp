@@ -10,6 +10,7 @@
 #include <iostream>
 #include <string>
 
+#include "../src/prosody.h"
 #include "../src/sine_kernel.h"
 
 namespace {
@@ -84,6 +85,26 @@ double nanosecondsPerCall(Fn &&fn, int iterations) {
 int main() {
     using formant::detail::centsToRatioFast;
     using formant::detail::sine;
+
+    // The raised-cosine tapers now use the table sine instead of libm cos. Pin
+    // them against a long-double reference: a gain may differ from the exact
+    // taper by no more than the sine budget (#106).
+    double maxTaperError = 0.0;
+    for (int i = 0; i <= 20000; ++i) {
+        const double t = static_cast<double>(i) / 20000.0;
+        const double frequency = 0.4704 * 44100.0 + t * (0.49 - 0.4704) * 44100.0;
+        const long double exact = 0.5L * (1.0L + std::cos(static_cast<long double>(
+                                                    formant::detail::kPi) *
+                                                static_cast<long double>(t)));
+        const double error = std::abs(formant::detail::ceilingGain(frequency, 44100) -
+                                      static_cast<double>(exact));
+        maxTaperError = std::max(maxTaperError, error);
+    }
+    std::cout << "ceiling taper max error " << maxTaperError << "\n";
+    if (!(maxTaperError < 1e-6)) {
+        std::cerr << "ceiling taper error exceeds budget\n";
+        return 1;
+    }
 
     // Absolute accuracy against libm over [-1000, 1000] radians, which covers
     // every harmonic and noise argument in a normal render.

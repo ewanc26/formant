@@ -41,7 +41,9 @@ inline double ceilingGain(double frequency, int sampleRate) {
         return 0.0;
     }
     const double t = (frequency - start) / (ceiling - start);
-    return 0.5 * (1.0 + std::cos(kPi * t));
+    // Table sine, not libm cos: the taper runs per partial per sample in the
+    // top band, and libm results can differ by an ulp between platforms (#106).
+    return 0.5 * (1.0 + sine(0.5 * kPi - kPi * t));
 }
 
 // The count cap is a second bound for subsonic voices that never reach
@@ -59,7 +61,9 @@ inline double capGain(int harmonic) {
     if (t >= 1.0) {
         return 0.0;
     }
-    return 0.5 * (1.0 + std::cos(kPi * t));
+    // Table sine, not libm cos: the taper runs per partial per sample in the
+    // top band, and libm results can differ by an ulp between platforms (#106).
+    return 0.5 * (1.0 + sine(0.5 * kPi - kPi * t));
 }
 
 inline double clamp01(double value) {
