@@ -41,6 +41,13 @@ libm, so every platform renders the same values. The vibrato cents factor uses
 the same file's degree-6 expansion of 2^(cents/1200), so no `std::pow` remains
 in the per-sample loop.
 
+The raised-cosine tapers at the top of the band (`ceilingGain` and `capGain` in
+`src/prosody.h`) use the same table sine, not libm `cos`, because they run per
+partial per sample near Nyquist. Their gain differs from the exact taper by less
+than the 1e-6 sine budget, pinned by the `formant_sine_kernel` test. The phase
+wraps still use `std::fmod`: it is an exact remainder under IEEE 754, so it gives
+the same bits on every platform.
+
 Accuracy is measured two ways. Against `std::sin` over [-1000, 1000] radians
 the worst absolute error is below 1e-6 (the table step sets that bound); the
 same bound holds at the much larger arguments reached by the noise stack. A rendered 440 Hz tone is fitted
