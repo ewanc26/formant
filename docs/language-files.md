@@ -254,7 +254,7 @@ Italian cardinals (0–9999) are shipped in `data/language/italian_numbers.txt` 
 
 Welsh cardinals (0–9999) are shipped in `data/language/welsh_numbers.txt` and embedded at configure time as `formant/welsh_data.h`. Welsh writes numbers as separate words with a linking word: `101` is *cant ac un*, `1900` is *mil naw cant*. `cardinal N` lines give 0–99, `hundred H` and `thousand T` lines give the spelled prefixes, with mutated forms such as *dau gant* and *tair mil* listed whole. `stress NAME INDEX` is a lexicon exception: the 0-based syllable stressed when plain penultimate stress is wrong (for example `stress cymraeg 1`).
 
-Mutations, consonant length, and dates or currency are not part of v1.
+Mutations and consonant length are not part of v1. Dates, whole-hour times, currency and abbreviations are read as described in the section on dates, times, money and abbreviations below.
 
 Sourcing (Wikipedia *Welsh numerals* and *Welsh phonology*): 2000 is *dwy fil*; 41 is *deugain ac un*; 200–900 and 1000 are as listed. Vocalised *w* is [ʊ]; final-syllable *y* is [ɨ] and non-final *y* is [ə]; *Cymraeg* and *Caerdydd* are stressed on the final syllable, so their lexicon entries stay. Still unverified: 3000–9000 (*tair mil*, *pedair mil* etc.; Languages and Numbers gives *tri mil* and *pedwar mil*, which conflicts), 42–49 (extrapolated from 41), 51–59, 99 and the other 2-digit forms. Omniglot returned HTTP 403 and could not be checked. Consonant length is not marked.
 ## Built-in Scottish Gaelic number words and front end (v1)
@@ -272,7 +272,7 @@ Dialect and limits:
 - Numbers: 21–99 use the traditional vigesimal *unit air tens* linking word, for example *aon air fhichead* (21), *dhà air fhichead* (22) and *aon deug air fhichead* (31). The linking word is `air`, not `is`. Units with 40–90 (for example 41, 51) are built by the same pattern without a source check. Newer *fichead 's a* forms are not generated.
 - The teens after `dhà` lenite: *dhà dheug* (12), confirmed by learngaelic.net's numbers page, and the Wikipedia Scottish Gaelic grammar counting form (*a dhà dheug*).
 - `ceud aon` gets no conjunction between hundreds and the rest; this is not checked.
-- Not handled: dates, times, ordinals, currency, abbreviations, vowel-pair checks against accents (for example *fhèin*), and lenition or eclipsis from grammar.
+- Not handled: ordinal day forms, minutes other than the forms listed below, vowel-pair checks against accents (for example *fhèin*), and lenition or eclipsis from grammar.
 
 Sources checked (pages opened unless noted):
 - Wiktionary *air fhichead* and *fichead* entries: *air* is the linking word in *trì air fhichead* (23) and *trì deug air fhichead* (33), and *deich air fhichead* is 30. The *fichead 's a* forms are given as a separate option.
@@ -290,3 +290,27 @@ Irish cardinals (0-9999) and a small exceptions lexicon are shipped in `data/lan
 - `word WORD IPA` is a lexicon exception that bypasses the spelling rules (`word agus ˈaɡəsˠ`).
 
 Only the counting forms are used; counted-noun forms and initial mutations are not. Sourcing: `dhá chéad`, `ceithre chéad`, `ocht gcéad` (in *ocht gcéad déag*), `dhá mhíle` and `ceithre mhíle` were checked against focloir.ie. `trí chéad`, `seacht gcéad`, `naoi gcéad`, `trí mhíle`, `seacht míle`, `ocht míle` and `naoi míle` are not yet checked against an opened page (see the header of the data file).
+
+## Dates, times, money and abbreviations (Italian, Welsh, Irish, Scottish Gaelic)
+
+These four front ends rewrite a few kinds of text before the word loop, in this order: money, then `d/m/yyyy` dates, then `h:mm` clock times, then abbreviations. Anything a rule does not match is read as before. The parsing is shared; the words and the phrase order belong to each language:
+
+- `month N NAME` gives the month used in a date. Irish gives the genitive form that follows *de*, with lenition or prothesis included.
+- `hour N WORDS` gives the spoken hour for 12-hour languages (Welsh, Irish, Scottish Gaelic).
+- `phrase NAME WORDS` gives the fixed words of a language (for example Italian `hour-one l'una`, Irish `quarter ceathrú tar éis`).
+- `money SIGN ONE SINGULAR PLURAL` gives the unit for a sign written before its amount (`€1`, `$2`, `£3`). `ONE` is used for amount 1. Words have no spaces; use the singular for both singular and plural in languages whose numerals take a singular noun.
+- `abbreviation KEY WORDS` gives a token. The key is lower case and may end with its dot (`sig.`, `ecc.`); a token written without its final dot also matches (`Sig.ra` and `Sig.ra.` both use `sig.ra`).
+
+| Language | Dates | Clock times | Money | Abbreviations |
+| --- | --- | --- | --- | --- |
+| Italian (`it`) | *il quindici marzo duemilaventisei*; day 1 is *il primo* | 24-hour; *le quattordici e mezza*, *le tredici e un quarto*, *l'una*, *mezzanotte*; other minutes as *e* + cardinal | *dodici euro*, *un euro*, *due dollari*, *una sterlina* | *sig.*, *sig.ra*, *sig.na*, *dott.*, *dott.ssa*, *prof.*, *prof.ssa*, *ing.*, *avv.*, *pag.*, *ecc.* |
+| Welsh (`cy`) | day cardinal, month, year cardinal | whole hours on 12 hours: *tri o'r gloch*; other minutes are not read | *dau punt* (singular after numerals) | *e.e.*, *h.y.*, *etc.* |
+| Irish (`ga`) | *an cúig de Mhárta…* (day cardinal) | whole hours, `:15` and `:30` on 12 hours: *a trí a chlog*, *ceathrú tar éis a trí*, *leathuair tar éis a trí* | *aon euro*, *aon dollar*, *aon punt* | *uas.*, *dr.*, *srl.*, *etc.* |
+| Scottish Gaelic (`gd`) | day cardinal, month, year cardinal | whole hours on 12 hours, as *uair* counts: *trì uairean*, *dà uair dheug* | *aon euro*, *aon dolar*, *aon phunnd* | *msaa.*, *etc.* |
+
+Not yet supported, and listed here so they are not mistaken for done:
+
+- Ordinal day forms (Welsh *pymthegfed*, Irish *cúigiú*, Gaelic counterparts) are not read; the day is always spoken as a cardinal.
+- Welsh, Irish and Scottish Gaelic times outside the forms above are not rewritten: `3:10` is passed to the word loop unchanged. Welsh `:15` and `:30`, and Gaelic `:15` and `:30`, are not read.
+- Money with a decimal part (`£5.50`) keeps the whole token for the word loop.
+- Words that are not confirmed against a source, and so need checking before they are relied on: Irish month genitives after *de* (Aibreán, Iúil, Lúnasa, Samhain, Nollaig), Irish *leathuair tar éis* and *ceathrú tar éis*, Irish *uas.* and *dr.*, the Gaelic month forms and *uair* counts for 11 and 12, the Gaelic money words *dolar* and *phunnd*, and the Welsh abbreviations *h.y.* and *e.e.*. The sources checked during this work were learner references and dictionary pages (Omniglot, PolyglotClub, Transparent's Irish blog, focloir.ie for Irish numerals); they conflict in places, so these forms need a grammar or dictionary check. Dialect differences are not modelled.

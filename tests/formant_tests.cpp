@@ -1720,6 +1720,65 @@ int main() {
           names(phonemize("una libra", Language::Spanish)));
     CHECK(names(phonemize("21\u00A3", Language::Spanish)) ==
           names(phonemize("veintiuna libras", Language::Spanish)));
+    // Dates, clock times, money and abbreviations (#103). Each expansion is
+    // compared with the same words written out, so the phrase order and the
+    // month, hour and unit words are what is under test.
+    CHECK(names(phonemize("15/03/2026", Language::Italian)) ==
+          names(phonemize("il 15 marzo 2026", Language::Italian)));
+    CHECK(names(phonemize("1/1/2000", Language::Italian)) ==
+          names(phonemize("il primo gennaio 2000", Language::Italian)));
+    CHECK(names(phonemize("14:30", Language::Italian)) ==
+          names(phonemize("le 14 e mezza", Language::Italian)));
+    CHECK(names(phonemize("13:15", Language::Italian)) ==
+          names(phonemize("le 13 e un quarto", Language::Italian)));
+    CHECK(names(phonemize("1:00", Language::Italian)) ==
+          names(phonemize("l'una", Language::Italian)));
+    CHECK(names(phonemize("€1", Language::Italian)) ==
+          names(phonemize("un euro", Language::Italian)));
+    CHECK(names(phonemize("$2", Language::Italian)) ==
+          names(phonemize("2 dollari", Language::Italian)));
+    CHECK(names(phonemize("£1", Language::Italian)) ==
+          names(phonemize("una sterlina", Language::Italian)));
+    CHECK(names(phonemize("Sig.ra Rossi", Language::Italian)) ==
+          names(phonemize("signora Rossi", Language::Italian)));
+    CHECK(names(phonemize("ecc.", Language::Italian)) ==
+          names(phonemize("eccetera", Language::Italian)));
+    // Incomplete dates and times keep their punctuation.
+    CHECK(names(phonemize("3/4", Language::Italian)) !=
+          names(phonemize("3 aprile", Language::Italian)));
+
+    CHECK(names(phonemize("15/03/2026", Language::Welsh)) ==
+          names(phonemize("15 Mawrth 2026", Language::Welsh)));
+    CHECK(names(phonemize("3:00", Language::Welsh)) ==
+          names(phonemize("3 o'r gloch", Language::Welsh)));
+    // Welsh minutes other than :00 are not expanded yet, so 3:30 is not "3 o'r gloch".
+    CHECK(names(phonemize("3:30", Language::Welsh)) !=
+          names(phonemize("3 o'r gloch", Language::Welsh)));
+    CHECK(names(phonemize("£2", Language::Welsh)) ==
+          names(phonemize("2 punt", Language::Welsh)));
+    CHECK(names(phonemize("e.e.", Language::Welsh)) ==
+          names(phonemize("er enghraifft", Language::Welsh)));
+
+    CHECK(names(phonemize("15/03/2026", Language::Irish)) ==
+          names(phonemize("an 15 de Mhárta 2026", Language::Irish)));
+    CHECK(names(phonemize("3:00", Language::Irish)) ==
+          names(phonemize("a trí a chlog", Language::Irish)));
+    CHECK(names(phonemize("3:30", Language::Irish)) ==
+          names(phonemize("leathuair tar éis a trí", Language::Irish)));
+    CHECK(names(phonemize("€1", Language::Irish)) ==
+          names(phonemize("aon euro", Language::Irish)));
+    CHECK(names(phonemize("srl.", Language::Irish)) ==
+          names(phonemize("agus araile", Language::Irish)));
+
+    CHECK(names(phonemize("15/03/2026", Language::ScottishGaelic)) ==
+          names(phonemize("15 Màrt 2026", Language::ScottishGaelic)));
+    CHECK(names(phonemize("3:00", Language::ScottishGaelic)) ==
+          names(phonemize("trì uairean", Language::ScottishGaelic)));
+    CHECK(names(phonemize("12:00", Language::ScottishGaelic)) ==
+          names(phonemize("dà uair dheug", Language::ScottishGaelic)));
+    CHECK(names(phonemize("etc.", Language::ScottishGaelic)) ==
+          names(phonemize("mar sin air adhart", Language::ScottishGaelic)));
+
     // Italian (v1): tags, orthography, stress and cardinal numbers.
     CHECK(languageTag(Language::Italian) == "it");
     CHECK(languageName(Language::Italian) == "Italian");

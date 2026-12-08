@@ -13,6 +13,8 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
+#include <functional>
+#include <optional>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -3247,24 +3249,405 @@ std::vector<Phoneme> irishPhonemesCore(std::string_view text) {
 
 } // namespace
 
+// ---------------------------------------------------------------------------
+// Dates, clock times, money and abbreviations for the Italian, Welsh, Irish and
+// Scottish Gaelic front ends (#103). Parsing is shared here; each language
+// supplies its words in data/language/<lang>_numbers.txt and its own phrase
+// order. Rewrites run before the word loop, in this order: money, dates, times,
+// abbreviations. Text that matches none of them passes through unchanged.
+// ---------------------------------------------------------------------------
+
+struct TextForms {
+    struct Money {
+        std::string one;      // amount 1, e.g. "un" or "aon"
+        std::string singular;
+        std::string plural;
+    };
+    std::array<std::string, 13> months;               // index 1-12
+    std::array<std::string, 13> hours;                // index 1-12, 12-hour languages
+    std::map<std::string, std::string> phrases;       // named phrases
+    std::map<std::string, std::string> abbreviations; // lower-case token -> words
+    std::map<std::string, Money> money;               // UTF-8 sign -> unit
+};
+
+TextForms parseTextForms(std::string_view data) {
+    TextForms forms;
+    std::istringstream lines{std::string(data)};
+    std::string line;
+    while (std::getline(lines, line)) {
+        if (line.empty() || line[0] == '#') {
+            continue;
+        }
+        std::istringstream fields(line);
+        std::string key;
+        fields >> key;
+        if (key == "month" || key == "hour") {
+            unsigned value = 0;
+            fields >> value;
+            auto &slots = key == "month" ? forms.months : forms.hours;
+            if (value < slots.size()) {
+                std::getline(fields >> std::ws, slots[value]);
+            }
+        } else if (key == "phrase") {
+            std::string name;
+            fields >> name;
+            std::getline(fields >> std::ws, forms.phrases[name]);
+        } else if (key == "abbreviation") {
+            std::string token;
+            fields >> token;
+            std::getline(fields >> std::ws, forms.abbreviations[token]);
+        } else if (key == "money") {
+            std::string sign;
+            TextForms::Money unit;
+            fields >> sign >> unit.one >> unit.singular >> unit.plural;
+            forms.money[sign] = unit;
+        }
+    }
+    for (unsigned month = 1; month <= 12; ++month) {
+        if (forms.months[month].empty()) {
+            throw std::logic_error("text forms: missing month " + std::to_string(month));
+        }
+    }
+    return forms;
+}
+
+const TextForms &italianTextForms() {
+    static const TextForms forms = parseTextForms(detail::kBuiltinItalianNumberData);
+    return forms;
+}
+
+const TextForms &welshTextForms() {
+    static const TextForms forms = parseTextForms(detail::kBuiltinWelshNumberData);
+    return forms;
+}
+
+const TextForms &irishTextForms() {
+    static const TextForms forms = parseTextForms(detail::kBuiltinIrishNumberData);
+    return forms;
+}
+
+const TextForms &gaelicTextForms() {
+    static const TextForms forms = parseTextForms(detail::kBuiltinGaelicNumberData);
+    return forms;
+}
+
+const std::string &textPhrase(const TextForms &forms, const char *name) {
+    const auto hit = forms.phrases.find(name);
+    if (hit == forms.phrases.end()) {
+        throw std::logic_error(std::string("text forms: missing phrase ") + name);
+    }
+    return hit->second;
+}
+
+bool textIsDigit(char c) { return c >= '0' && c <= '9'; }
+
+bool textIsLetter(char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'); }
+
+// Reads 1 to maxDigits ASCII digits at pos. Returns false when there are none.
+bool readDigits(std::string_view text, size_t &pos, size_t maxDigits, unsigned &value) {
+    const size_t start = pos;
+    value = 0;
+    while (pos < text.size() && textIsDigit(text[pos]) && pos - start < maxDigits) {
+        value = value * 10 + static_cast<unsigned>(text[pos] - '0');
+        ++pos;
+    }
+    return pos > start;
+}
+
+bool atNumberEnd(std::string_view text, size_t pos) {
+    return pos >= text.size() || !textIsDigit(text[pos]);
+}
+
+struct DateMatch {
+    unsigned day = 0;
+    unsigned month = 0;
+    unsigned year = 0;
+};
+
+struct ClockMatch {
+    unsigned hour = 0;
+    unsigned minute = 0;
+};
+
+// A rewrite is the replacement text and the index just past the matched span.
+using TextRewrite = std::optional<std::pair<std::string, size_t>>;
+
+// d/m/yyyy with a day 1-31, a month 1-12 and a four-digit year.
+std::optional<std::pair<DateMatch, size_t>> matchNumericDate(std::string_view text,
+                                                              size_t start) {
+    DateMatch date;
+    size_t pos = start;
+    if (!readDigits(text, pos, 2, date.day) || pos >= text.size() || text[pos] != '/') {
+        return std::nullopt;
+    }
+    ++pos;
+    if (!readDigits(text, pos, 2, date.month) || pos >= text.size() || text[pos] != '/') {
+        return std::nullopt;
+    }
+    ++pos;
+    const size_t yearStart = pos;
+    if (!readDigits(text, pos, 4, date.year) || pos - yearStart != 4 ||
+        !atNumberEnd(text, pos)) {
+        return std::nullopt;
+    }
+    if (date.day < 1 || date.day > 31 || date.month < 1 || date.month > 12) {
+        return std::nullopt;
+    }
+    return std::make_pair(date, pos);
+}
+
+// h:mm on the 24-hour clock. Hour rules belong to each language.
+std::optional<std::pair<ClockMatch, size_t>> matchClock(std::string_view text, size_t start) {
+    ClockMatch clock;
+    size_t pos = start;
+    if (!readDigits(text, pos, 2, clock.hour) || pos >= text.size() || text[pos] != ':') {
+        return std::nullopt;
+    }
+    ++pos;
+    const size_t minuteStart = pos;
+    if (!readDigits(text, pos, 2, clock.minute) || pos - minuteStart != 2 ||
+        !atNumberEnd(text, pos)) {
+        return std::nullopt;
+    }
+    if (clock.hour > 23 || clock.minute > 59) {
+        return std::nullopt;
+    }
+    return std::make_pair(clock, pos);
+}
+
+// The digits of a money amount, up to 9999. A decimal part ("5.50") is left for
+// the word loop rather than being split from its amount.
+std::optional<std::pair<unsigned, size_t>> matchAmount(std::string_view text, size_t start) {
+    unsigned amount = 0;
+    size_t pos = start;
+    if (!readDigits(text, pos, 4, amount) || !atNumberEnd(text, pos)) {
+        return std::nullopt;
+    }
+    if (pos + 1 < text.size() && (text[pos] == '.' || text[pos] == ',') &&
+        textIsDigit(text[pos + 1])) {
+        return std::nullopt;
+    }
+    return std::make_pair(amount, pos);
+}
+
+// Rewrites each match of `match` in one left-to-right pass. A match starts only
+// at a word boundary, so "112/03/2026" and "a5" are not split.
+template <typename Match>
+std::string rewriteMatches(std::string_view text, Match match) {
+    std::string out;
+    size_t i = 0;
+    while (i < text.size()) {
+        const bool boundary =
+            i == 0 || !(textIsDigit(text[i - 1]) || textIsLetter(text[i - 1]));
+        if (boundary) {
+            if (auto hit = match(text, i)) {
+                out += hit->first;
+                i = hit->second;
+                continue;
+            }
+        }
+        out += text[i];
+        ++i;
+    }
+    return out;
+}
+
+// The spoken forms that a language supplies. A renderer returns nothing when a
+// value is outside what that language's phrases cover, and the text is then
+// left for the word loop.
+struct TextRenderers {
+    std::function<std::string(unsigned)> cardinal;
+    std::function<std::optional<std::string>(const DateMatch &)> date;
+    std::function<std::optional<std::string>(const ClockMatch &)> clock;
+};
+
+std::string moneyPhrase(const TextForms::Money &unit, unsigned amount,
+                        const std::function<std::string(unsigned)> &cardinal) {
+    if (amount == 1) {
+        return unit.one + " " + unit.singular;
+    }
+    return cardinal(amount) + " " + unit.plural;
+}
+
+std::string expandTextForms(std::string_view text, const TextForms &forms,
+                            const TextRenderers &render) {
+    const auto money = [&](std::string_view s, size_t start) -> TextRewrite {
+        for (const auto &[sign, unit] : forms.money) {
+            if (s.substr(start, sign.size()) != std::string_view(sign)) {
+                continue;
+            }
+            const auto amount = matchAmount(s, start + sign.size());
+            if (!amount) {
+                return std::nullopt;
+            }
+            return std::make_pair(moneyPhrase(unit, amount->first, render.cardinal),
+                                  amount->second);
+        }
+        return std::nullopt;
+    };
+    const auto date = [&](std::string_view s, size_t start) -> TextRewrite {
+        const auto parsed = matchNumericDate(s, start);
+        if (!parsed) {
+            return std::nullopt;
+        }
+        const auto phrase = render.date(parsed->first);
+        if (!phrase) {
+            return std::nullopt;
+        }
+        return std::make_pair(*phrase, parsed->second);
+    };
+    const auto clock = [&](std::string_view s, size_t start) -> TextRewrite {
+        const auto parsed = matchClock(s, start);
+        if (!parsed) {
+            return std::nullopt;
+        }
+        const auto phrase = render.clock(parsed->first);
+        if (!phrase) {
+            return std::nullopt;
+        }
+        return std::make_pair(*phrase, parsed->second);
+    };
+    const auto abbreviation = [&](std::string_view s, size_t start) -> TextRewrite {
+        size_t stop = start;
+        while (stop < s.size() && (textIsLetter(s[stop]) || s[stop] == '.')) {
+            ++stop;
+        }
+        // "Sig.ra" and "Sig.ra." both name the entry "sig.ra": a token may end
+        // with its own dot or leave it out, so the dot is tried both ways.
+        std::string token = asciiLower(s.substr(start, stop - start));
+        auto hit = forms.abbreviations.find(token);
+        if (hit == forms.abbreviations.end() && !token.empty() && token.back() == '.') {
+            hit = forms.abbreviations.find(token.substr(0, token.size() - 1));
+        }
+        if (hit == forms.abbreviations.end()) {
+            return std::nullopt;
+        }
+        return std::make_pair(hit->second, stop);
+    };
+
+    std::string out = rewriteMatches(text, money);
+    out = rewriteMatches(out, date);
+    out = rewriteMatches(out, clock);
+    return rewriteMatches(out, abbreviation);
+}
+
+// Italian: "il quindici marzo duemilaventisei", "le tre e mezza", "dodici euro".
+std::string expandItalianTextForms(std::string_view text) {
+    const TextForms &forms = italianTextForms();
+    TextRenderers render;
+    render.cardinal = [](unsigned value) { return italianCardinal(value); };
+    render.date = [&forms](const DateMatch &date) -> std::optional<std::string> {
+        const std::string day = date.day == 1 ? textPhrase(forms, "day-one")
+                                              : italianCardinal(date.day);
+        return textPhrase(forms, "date-article") + " " + day + " " +
+               forms.months[date.month] + " " + italianCardinal(date.year);
+    };
+    render.clock = [&forms](const ClockMatch &clock) -> std::optional<std::string> {
+        std::string phrase;
+        if (clock.hour == 0) {
+            phrase = textPhrase(forms, "hour-midnight");
+        } else if (clock.hour == 1) {
+            phrase = textPhrase(forms, "hour-one");
+        } else {
+            phrase = textPhrase(forms, "hour-prefix") + " " + italianCardinal(clock.hour);
+        }
+        if (clock.minute == 15) {
+            phrase += " " + textPhrase(forms, "quarter");
+        } else if (clock.minute == 30) {
+            phrase += " " + textPhrase(forms, "half");
+        } else if (clock.minute != 0) {
+            phrase += " " + textPhrase(forms, "minute-link") + " " +
+                      italianCardinal(clock.minute);
+        }
+        return phrase;
+    };
+    return expandTextForms(text, forms, render);
+}
+
+// Welsh: the day is spoken as a cardinal (ordinal day forms are not supported),
+// and a whole hour is "<numeral> o'r gloch". Other minutes are left unchanged.
+std::string expandWelshTextForms(std::string_view text) {
+    const TextForms &forms = welshTextForms();
+    TextRenderers render;
+    render.cardinal = [](unsigned value) { return welshCardinal(value); };
+    render.date = [&forms](const DateMatch &date) -> std::optional<std::string> {
+        return welshCardinal(date.day) + " " + forms.months[date.month] + " " +
+               welshCardinal(date.year);
+    };
+    render.clock = [&forms](const ClockMatch &clock) -> std::optional<std::string> {
+        if (clock.minute != 0 || clock.hour < 1 || clock.hour > 12) {
+            return std::nullopt;
+        }
+        return forms.hours[clock.hour] + " " + textPhrase(forms, "oclock");
+    };
+    return expandTextForms(text, forms, render);
+}
+
+// Irish: "an cúig de Mhárta...", "a trí a chlog", "leathuair tar éis a trí".
+std::string expandIrishTextForms(std::string_view text) {
+    const TextForms &forms = irishTextForms();
+    TextRenderers render;
+    render.cardinal = [](unsigned value) { return irishCardinal(value); };
+    render.date = [&forms](const DateMatch &date) -> std::optional<std::string> {
+        return textPhrase(forms, "date-article") + " " + irishCardinal(date.day) + " " +
+               textPhrase(forms, "date-link") + " " + forms.months[date.month] + " " +
+               irishCardinal(date.year);
+    };
+    render.clock = [&forms](const ClockMatch &clock) -> std::optional<std::string> {
+        if (clock.hour < 1 || clock.hour > 12) {
+            return std::nullopt;
+        }
+        const std::string &hour = forms.hours[clock.hour];
+        if (clock.minute == 0) {
+            return hour + " " + textPhrase(forms, "oclock");
+        }
+        if (clock.minute == 15) {
+            return textPhrase(forms, "quarter") + " " + hour;
+        }
+        if (clock.minute == 30) {
+            return textPhrase(forms, "half") + " " + hour;
+        }
+        return std::nullopt;
+    };
+    return expandTextForms(text, forms, render);
+}
+
+// Scottish Gaelic: the day is a cardinal, and whole hours use "uair" counts.
+std::string expandGaelicTextForms(std::string_view text) {
+    const TextForms &forms = gaelicTextForms();
+    TextRenderers render;
+    render.cardinal = [](unsigned value) { return gaelicCardinal(value); };
+    render.date = [&forms](const DateMatch &date) -> std::optional<std::string> {
+        return gaelicCardinal(date.day) + " " + forms.months[date.month] + " " +
+               gaelicCardinal(date.year);
+    };
+    render.clock = [&forms](const ClockMatch &clock) -> std::optional<std::string> {
+        if (clock.minute != 0 || clock.hour < 1 || clock.hour > 12) {
+            return std::nullopt;
+        }
+        return forms.hours[clock.hour];
+    };
+    return expandTextForms(text, forms, render);
+}
+
 std::vector<Phoneme> phonemizeSpanish(std::string_view text) {
     return spanishPhonemes(text);
 }
 
 std::vector<Phoneme> phonemizeItalian(std::string_view text) {
-    return italianPhonemesCore(text);
+    return italianPhonemesCore(expandItalianTextForms(text));
 }
 
 std::vector<Phoneme> phonemizeWelsh(std::string_view text) {
-    return welshPhonemesCore(text);
+    return welshPhonemesCore(expandWelshTextForms(text));
 }
 
 std::vector<Phoneme> phonemizeIrish(std::string_view text) {
-    return irishPhonemesCore(text);
+    return irishPhonemesCore(expandIrishTextForms(text));
 }
 
 std::vector<Phoneme> phonemizeScottishGaelic(std::string_view text) {
-    return gaelicPhonemesCore(text);
+    return gaelicPhonemesCore(expandGaelicTextForms(text));
 }
 
 std::string_view languageTag(Language language) {

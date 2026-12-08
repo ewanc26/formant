@@ -148,3 +148,37 @@ thousand 9 naw mil
 # that is stressed. Plain penultimate stress is the default.
 stress cymraeg 1
 stress caerdydd 1
+
+# Dates, clock times, money and abbreviations (#103). Welsh numerals take a
+# singular noun, so money uses the singular for every amount.
+month 1 Ionawr
+month 2 Chwefror
+month 3 Mawrth
+month 4 Ebrill
+month 5 Mai
+month 6 Mehefin
+month 7 Gorffennaf
+month 8 Awst
+month 9 Medi
+month 10 Hydref
+month 11 Tachwedd
+month 12 Rhagfyr
+hour 1 un
+hour 2 dau
+hour 3 tri
+hour 4 pedwar
+hour 5 pump
+hour 6 chwech
+hour 7 saith
+hour 8 wyth
+hour 9 naw
+hour 10 deg
+hour 11 un ar ddeg
+hour 12 deuddeg
+phrase oclock o'r gloch
+money € un ewro ewro
+money $ un doler doler
+money £ un punt punt
+abbreviation e.e. er enghraifft
+abbreviation h.y. hynny yw
+abbreviation etc. ac yn y blaen
