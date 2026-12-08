@@ -304,13 +304,13 @@ These four front ends rewrite a few kinds of text before the word loop, in this 
 | Language | Dates | Clock times | Money | Abbreviations |
 | --- | --- | --- | --- | --- |
 | Italian (`it`) | *il quindici marzo duemilaventisei*; day 1 is *il primo* | 24-hour; *le quattordici e mezza*, *le tredici e un quarto*, *l'una*, *mezzanotte*; other minutes as *e* + cardinal | *dodici euro*, *un euro*, *due dollari*, *una sterlina* | *sig.*, *sig.ra*, *sig.na*, *dott.*, *dott.ssa*, *prof.*, *prof.ssa*, *ing.*, *avv.*, *pag.*, *ecc.* |
-| Welsh (`cy`) | day cardinal, month, year cardinal | whole hours on 12 hours: *tri o'r gloch*; other minutes are not read | *dau punt* (singular after numerals) | *e.e.*, *h.y.*, *etc.* |
-| Irish (`ga`) | *an cúig de Mhárta…* (day cardinal) | whole hours, `:15` and `:30` on 12 hours: *a trí a chlog*, *ceathrú tar éis a trí*, *leathuair tar éis a trí* | *aon euro*, *aon dollar*, *aon punt* | *uas.*, *dr.*, *srl.*, *etc.* |
+| Welsh (`cy`) | days 1–3 ordinal (*y trydydd o Fai 2023*), other days cardinal, then month and year | whole hours on 12 hours: *tri o'r gloch*; other minutes are not read | *dau punt* (singular after numerals) | *e.e.*, *h.y.*, *etc.* |
+| Irish (`ga`) | *an chéad lá de Mhárta…* and *an dara lá…* for days 1–2, other days cardinal (*an cúig de Mhárta…*) | whole hours, `:15` and `:30` on 12 hours: *a trí a chlog*, *ceathrú tar éis a trí*, *leathuair tar éis a trí* | *aon euro*, *aon dollar*, *aon punt* | *uas.*, *dr.*, *srl.*, *etc.* |
 | Scottish Gaelic (`gd`) | day cardinal, month, year cardinal | whole hours on 12 hours, as *uair* counts: *trì uairean*, *dà uair dheug* | *aon euro*, *aon dolar*, *aon phunnd* | *msaa.*, *etc.* |
 
 Not yet supported, and listed here so they are not mistaken for done:
 
-- Ordinal day forms (Welsh *pymthegfed*, Irish *cúigiú*, Gaelic counterparts) are not read; the day is always spoken as a cardinal.
+- Ordinal day forms are listed only where a source confirms them: Welsh days 1–3 (*y cyntaf*, *yr ail*, *y trydydd*, with the month after *o* soft-mutated, as in *y trydydd o Fai*) and Irish days 1–2 (*an chéad lá*, *an dara lá*). Every other day is spoken as a cardinal. Irish *an tríú lá* and the Welsh teens and twenties are not listed until a grammar confirms them.
 - Welsh, Irish and Scottish Gaelic times outside the forms above are not rewritten: `3:10` is passed to the word loop unchanged. Welsh `:15` and `:30`, and Gaelic `:15` and `:30`, are not read.
 - Money with a decimal part (`£5.50`) keeps the whole token for the word loop.
 - Words that are not confirmed against a source, and so need checking before they are relied on: Irish month genitives after *de* (Aibreán, Iúil, Lúnasa, Samhain, Nollaig), Irish *leathuair tar éis* and *ceathrú tar éis*, Irish *uas.* and *dr.*, the Gaelic month forms and *uair* counts for 11 and 12, the Gaelic money words *dolar* and *phunnd*, and the Welsh abbreviations *h.y.* and *e.e.*. The sources checked during this work were learner references and dictionary pages (Omniglot, PolyglotClub, Transparent's Irish blog, focloir.ie for Irish numerals); they conflict in places, so these forms need a grammar or dictionary check. Dialect differences are not modelled.

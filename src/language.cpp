@@ -3264,7 +3264,9 @@ struct TextForms {
         std::string plural;
     };
     std::array<std::string, 13> months;               // index 1-12
+    std::array<std::string, 13> monthsAfterO;         // Welsh: month after "o", mutated
     std::array<std::string, 13> hours;                // index 1-12, 12-hour languages
+    std::array<std::string, 32> ordinals;             // day ordinals, index 1-31; empty if not listed
     std::map<std::string, std::string> phrases;       // named phrases
     std::map<std::string, std::string> abbreviations; // lower-case token -> words
     std::map<std::string, Money> money;               // UTF-8 sign -> unit
@@ -3281,12 +3283,21 @@ TextForms parseTextForms(std::string_view data) {
         std::istringstream fields(line);
         std::string key;
         fields >> key;
-        if (key == "month" || key == "hour") {
+        if (key == "month" || key == "hour" || key == "ordinal" || key == "ordinal-month") {
             unsigned value = 0;
             fields >> value;
-            auto &slots = key == "month" ? forms.months : forms.hours;
-            if (value < slots.size()) {
-                std::getline(fields >> std::ws, slots[value]);
+            if (key == "ordinal") {
+                if (value < forms.ordinals.size()) {
+                    std::getline(fields >> std::ws, forms.ordinals[value]);
+                }
+            } else {
+                std::array<std::string, 13> &slots =
+                    key == "month" ? forms.months
+                    : key == "hour" ? forms.hours
+                                    : forms.monthsAfterO;
+                if (value < slots.size()) {
+                    std::getline(fields >> std::ws, slots[value]);
+                }
             }
         } else if (key == "phrase") {
             std::string name;
@@ -3571,6 +3582,11 @@ std::string expandWelshTextForms(std::string_view text) {
     TextRenderers render;
     render.cardinal = [](unsigned value) { return welshCardinal(value); };
     render.date = [&forms](const DateMatch &date) -> std::optional<std::string> {
+        // "y trydydd o Fai 2023": the ordinal is used where the data lists one.
+        if (!forms.ordinals[date.day].empty()) {
+            return forms.ordinals[date.day] + " o " + forms.monthsAfterO[date.month] + " " +
+                   welshCardinal(date.year);
+        }
         return welshCardinal(date.day) + " " + forms.months[date.month] + " " +
                welshCardinal(date.year);
     };
@@ -3589,9 +3605,13 @@ std::string expandIrishTextForms(std::string_view text) {
     TextRenderers render;
     render.cardinal = [](unsigned value) { return irishCardinal(value); };
     render.date = [&forms](const DateMatch &date) -> std::optional<std::string> {
-        return textPhrase(forms, "date-article") + " " + irishCardinal(date.day) + " " +
-               textPhrase(forms, "date-link") + " " + forms.months[date.month] + " " +
-               irishCardinal(date.year);
+        // The listed ordinal already carries its article and "lá" ("an chéad lá").
+        const std::string day = forms.ordinals[date.day].empty()
+                                    ? textPhrase(forms, "date-article") + " " +
+                                          irishCardinal(date.day)
+                                    : forms.ordinals[date.day];
+        return day + " " + textPhrase(forms, "date-link") + " " + forms.months[date.month] +
+               " " + irishCardinal(date.year);
     };
     render.clock = [&forms](const ClockMatch &clock) -> std::optional<std::string> {
         if (clock.hour < 1 || clock.hour > 12) {

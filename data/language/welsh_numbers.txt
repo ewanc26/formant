@@ -150,7 +150,9 @@ stress cymraeg 1
 stress caerdydd 1
 
 # Dates, clock times, money and abbreviations (#103). Welsh numerals take a
-# singular noun, so money uses the singular for every amount.
+# singular noun, so money uses the singular for every amount. Day ordinals are
+# listed for 1-3 only (confirmed); later days are spoken as cardinals. A dated
+# ordinal reads "y trydydd o Fai", so the month after "o" is soft-mutated.
 month 1 Ionawr
 month 2 Chwefror
 month 3 Mawrth
@@ -182,3 +184,18 @@ money £ un punt punt
 abbreviation e.e. er enghraifft
 abbreviation h.y. hynny yw
 abbreviation etc. ac yn y blaen
+ordinal 1 y cyntaf
+ordinal 2 yr ail
+ordinal 3 y trydydd
+ordinal-month 1 Ionawr
+ordinal-month 2 Chwefror
+ordinal-month 3 Fawrth
+ordinal-month 4 Ebrill
+ordinal-month 5 Fai
+ordinal-month 6 Fehefin
+ordinal-month 7 Orffennaf
+ordinal-month 8 Awst
+ordinal-month 9 Fedi
+ordinal-month 10 Hydref
+ordinal-month 11 Dachwedd
+ordinal-month 12 Rhagfyr

@@ -157,7 +157,7 @@ word éire ˈeːɾʲə
 # Dates, clock times, money and abbreviations (#103). Month names are the
 # genitive forms that follow "de", with lenition or prothesis as the genitive
 # requires. Irish numerals take a singular noun, so money is singular throughout.
-# Day numbers are spoken as cardinals; ordinal day forms are not yet supported.
+# Day numbers are cardinals, except days 1 and 2, which use the listed ordinal.
 month 1 Eanáir
 month 2 Fheabhra
 month 3 Mhárta
@@ -194,3 +194,5 @@ abbreviation uas. uasal
 abbreviation dr. dochtúir
 abbreviation srl. agus araile
 abbreviation etc. agus araile
+ordinal 1 an chéad lá
+ordinal 2 an dara lá
