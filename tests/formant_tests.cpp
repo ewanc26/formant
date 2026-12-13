@@ -1749,13 +1749,18 @@ int main() {
 
     CHECK(names(phonemize("15/03/2026", Language::Welsh)) ==
           names(phonemize("15 Mawrth 2026", Language::Welsh)));
-    // Confirmed ordinals for days 1-3; the month after "o" is soft-mutated.
+    // Confirmed ordinals for days 1-10; the month after "o" is soft-mutated.
     CHECK(names(phonemize("1/3/2026", Language::Welsh)) ==
           names(phonemize("y cyntaf o Fawrth 2026", Language::Welsh)));
     CHECK(names(phonemize("2/5/2026", Language::Welsh)) ==
           names(phonemize("yr ail o Fai 2026", Language::Welsh)));
     CHECK(names(phonemize("4/3/2026", Language::Welsh)) ==
-          names(phonemize("4 Mawrth 2026", Language::Welsh)));
+          names(phonemize("y pedwerydd o Fawrth 2026", Language::Welsh)));
+    CHECK(names(phonemize("8/3/2026", Language::Welsh)) ==
+          names(phonemize("yr wythfed o Fawrth 2026", Language::Welsh)));
+    // Day 11 has no confirmed ordinal here, so it stays a cardinal.
+    CHECK(names(phonemize("11/3/2026", Language::Welsh)) ==
+          names(phonemize("11 Mawrth 2026", Language::Welsh)));
     CHECK(names(phonemize("3:00", Language::Welsh)) ==
           names(phonemize("3 o'r gloch", Language::Welsh)));
     // Welsh minutes other than :00 are not expanded yet, so 3:30 is not "3 o'r gloch".
