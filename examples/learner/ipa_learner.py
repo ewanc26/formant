@@ -26,12 +26,11 @@ import wave
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
-SYMBOLS = []
-with open(os.path.join(HERE, "..", "gallery", "mouth_gestures.txt"), encoding="utf-8") as f:
-    for line in f:
-        parts = line.split()
-        if parts and parts[0] in ("vowel", "cons"):
-            SYMBOLS.append(parts[1])
+# The 40 vowel and consonant symbols, read from the engine. Punctuation is dropped.
+SYMBOLS = [s for s in subprocess.run(
+    [os.path.join(ROOT, "build", "formant"), "--list-phonemes"],
+    capture_output=True, text=True, check=True).stdout.split()
+    if s not in ("_", ",", ".", "?", "!")]
 TRAIN_VOICES = ["alto", "bass", "child"]
 TEST_VOICES = ["robot", "whisper"]
 CANDIDATE_VOICE = "neutral"
@@ -63,7 +62,11 @@ def features(samples, sample_rate=44100):
     if len(samples) < FRAME:
         samples = samples + [0.0] * (FRAME - len(samples))
     start = max(0, (len(samples) - FRAME) // 2)
-    frame = samples[start:start + FRAME]
+    return features_from_frame(samples[start:start + FRAME], sample_rate)
+
+
+def features_from_frame(frame, sample_rate=44100):
+    frame = list(frame)
     window = [0.5 - 0.5 * math.cos(2 * math.pi * i / (FRAME - 1)) for i in range(FRAME)]
     frame = [s * w for s, w in zip(frame, window)]
     lo, hi = 80.0, 7000.0
