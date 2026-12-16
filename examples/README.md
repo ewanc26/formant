@@ -48,3 +48,9 @@ Files:
 - `gallery/tract_areas.cpp`: prints each gesture's area function as JSON, using the public area API.
 - `gallery/make_gallery.py`: draws the SVG (standard library only).
 - `gallery/generate.sh`: builds the tool and writes the SVG.
+
+## What has been checked, and what has not
+
+`check_examples.py` checks what can be measured: every WAV has audio and no clipping, and three samples re-render byte-identically (determinism, as `AGENTS.md` requires).
+
+It does not judge how the audio sounds. Nobody has listened to these files yet, so treat them as unjudged until someone does. A listener should check the vowels for clear differences, the consonant pairs for voicing, the languages for correct words, and the voices for the intended character.
