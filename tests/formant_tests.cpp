@@ -3951,9 +3951,7 @@ int main() {
         CHECK(formant::parseVoiceDefinition(crlf).version == "1.2.3");
     }
 
-    // ------------------------------------------------------------------
     // #114: seeded phonotactic gibberish generator.
-    // ------------------------------------------------------------------
     {
         using formant::GibberishResult;
         using formant::GibberishSettings;
@@ -5008,7 +5006,7 @@ note G4 0.35 ah transition=portamento glide=0.120s
     // The English paths remain byte-for-byte unchanged.
     CHECK(names(phonemize("Hello, world.")) == hello);
 
-    // ---- #101: data-defined frication envelopes -------------------------
+    // #101: data-defined frication envelopes
     const FricationData builtin = parseFricationData(builtinFricationData());
     CHECK(builtin.schema == kCurrentFricationSchema);
     CHECK(builtin.checksum.has_value());
@@ -5107,7 +5105,7 @@ note G4 0.35 ah transition=portamento glide=0.120s
     CHECK(synth.render(plain, 22050) != sRender);
     CHECK(names(phonemize("Hello, world.")) == hello);
 
-    // ---- #140: overtone and subharmonic register data -------------------
+    // #140: overtone and subharmonic register data
     {
         const RegisterData registers = parseRegisterData(builtinRegisterData());
         CHECK(registers.schema == kCurrentRegisterSchema);
@@ -5269,7 +5267,7 @@ note G4 0.35 ah transition=portamento glide=0.120s
               Synthesizer(plain).render(song, 22050));
     }
 
-    // ---- #144: rhythm classes as data -----------------------------------
+    // #144: rhythm classes as data
     {
         const RhythmData rhythms = parseRhythmData(builtinRhythmData());
         CHECK(rhythms.schema == kCurrentRhythmSchema);
@@ -5425,7 +5423,7 @@ note G4 0.35 ah transition=portamento glide=0.120s
               synth.render(ordinary, 22050));
     }
 
-    // ---- #135: foreign-accent profiles as data ---------------------------
+    // #135: foreign-accent profiles as data
     {
         const auto rejects = [](const std::string &user,
                                 const std::string &fragment) {

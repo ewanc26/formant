@@ -28,10 +28,8 @@
 namespace formant {
 namespace {
 
-// ---------------------------------------------------------------------------
 // UTF-8 helpers. Text is decoded explicitly so Spanish accents never depend on
 // the process locale.
-// ---------------------------------------------------------------------------
 
 bool decodeUtf8(std::string_view text, size_t &pos, uint32_t &codePoint) {
     if (pos >= text.size()) {
@@ -135,10 +133,6 @@ bool isAsciiDigit(uint32_t codePoint) {
 bool isWordCodePoint(uint32_t codePoint) {
     return isLatinLetter(codePoint) || isAsciiDigit(codePoint);
 }
-
-// ---------------------------------------------------------------------------
-// Castilian Spanish phonology.
-// ---------------------------------------------------------------------------
 
 uint32_t baseVowel(uint32_t codePoint) {
     switch (codePoint) {
@@ -934,10 +928,6 @@ std::vector<Phoneme> spanishPhonemes(std::string_view text) {
         expandSpanishTimes(expandSpanishDates(expandSpanishAbbreviations(text))));
 }
 
-// ---------------------------------------------------------------------------
-// User-defined language files.
-// ---------------------------------------------------------------------------
-
 std::string_view trimView(std::string_view text) {
     size_t begin = 0;
     while (begin < text.size() &&
@@ -1609,7 +1599,6 @@ std::vector<Phoneme> conlangPhonemes(std::string_view text,
     return result;
 }
 
-// ---------------------------------------------------------------------------
 // Italian (v1): orthography, penultimate stress with written accents and a
 // small stress lexicon, geminate consonants, and cardinals 0-9999. Dates,
 // times, currency and abbreviations are not handled yet.
@@ -2017,7 +2006,6 @@ std::vector<Phoneme> italianPhonemesCore(std::string_view text) {
     return result;
 }
 
-// ---------------------------------------------------------------------------
 // Scottish Gaelic (v1): broad and slender consonants, initial stress, lenition
 // digraphs, vowel length from grave accents, a small exception lexicon, and
 // cardinals 0-9999. Western-leaning, with the approximations listed in
@@ -3249,13 +3237,11 @@ std::vector<Phoneme> irishPhonemesCore(std::string_view text) {
 
 } // namespace
 
-// ---------------------------------------------------------------------------
 // Dates, clock times, money and abbreviations for the Italian, Welsh, Irish and
 // Scottish Gaelic front ends (#103). Parsing is shared here; each language
 // supplies its words in data/language/<lang>_numbers.txt and its own phrase
 // order. Rewrites run before the word loop, in this order: money, dates, times,
 // abbreviations. Text that matches none of them passes through unchanged.
-// ---------------------------------------------------------------------------
 
 struct TextForms {
     struct Money {

@@ -16,9 +16,7 @@
 namespace formant {
 namespace {
 
-// ---------------------------------------------------------------------------
 // UTF-8 helpers. The parser never relies on the process locale.
-// ---------------------------------------------------------------------------
 
 bool decodeUtf8(std::string_view text, size_t &pos, uint32_t &codePoint) {
     if (pos >= text.size()) {
@@ -100,10 +98,8 @@ std::vector<uint32_t> codePoints(std::string_view text) {
     return result;
 }
 
-// ---------------------------------------------------------------------------
 // Articulatory model. Each IPA letter maps to a Sound; the renderer turns the
 // Sound into the same four formant bands used by the English phoneme table.
-// ---------------------------------------------------------------------------
 
 enum class Manner {
     Silence,
@@ -370,9 +366,7 @@ Phoneme makePhoneme(const Sound &sound, const std::string &name,
     return result;
 }
 
-// ---------------------------------------------------------------------------
 // The official IPA chart plus widely used extensions and ASCII aliases.
-// ---------------------------------------------------------------------------
 
 struct BaseSymbol {
     std::string text;
@@ -560,10 +554,6 @@ const std::unordered_map<std::string_view, std::vector<Sound>> &baseMap() {
         }();
     return map;
 }
-
-// ---------------------------------------------------------------------------
-// Diacritics, stress, length and tone.
-// ---------------------------------------------------------------------------
 
 bool isSpace(uint32_t cp) {
     return cp == ' ' || cp == '\t' || cp == '\r' || cp == '\n';
@@ -849,10 +839,6 @@ bool isSuprasegmental(uint32_t cp) {
     }
 }
 
-// ---------------------------------------------------------------------------
-// IPA parser.
-// ---------------------------------------------------------------------------
-
 std::vector<Phoneme> parseIpaImpl(std::string_view text) {
     const std::vector<uint32_t> points = codePoints(text);
     std::vector<Phoneme> result;
@@ -1090,9 +1076,7 @@ std::vector<Phoneme> parseIpaImpl(std::string_view text) {
     return result;
 }
 
-// ---------------------------------------------------------------------------
 // X-SAMPA translation. Longest match first handles \ and _ modifiers.
-// ---------------------------------------------------------------------------
 
 using Translation = std::pair<std::string_view, std::string_view>;
 

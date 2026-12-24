@@ -1229,7 +1229,7 @@ if(pair_same_hash STREQUAL pair_tuned_hash)
     message(FATAL_ERROR "inline pair parameter had no effect")
 endif()
 
-# --- issue #114: seeded phonotactic gibberish -----------------------------
+# issue #114: seeded phonotactic gibberish
 set(GIB_DIR "${CMAKE_CURRENT_BINARY_DIR}/gibberish")
 file(MAKE_DIRECTORY "${GIB_DIR}")
 
@@ -2143,7 +2143,7 @@ foreach(bad_args "--song;twinkle;--text;nope" "--song;twinkle;--song-file;x" "--
     endif()
 endforeach()
 
-# ---- #101: data-defined frication envelopes -------------------------------
+# #101: data-defined frication envelopes
 set(FRICATION_DIR "${CMAKE_CURRENT_BINARY_DIR}/frication-smoke")
 file(MAKE_DIRECTORY "${FRICATION_DIR}")
 execute_process(
@@ -2241,7 +2241,7 @@ foreach(bad_args "--frication;s;--frication-file;${FORMANT_SOURCE_DIR}/data/fric
     endif()
 endforeach()
 
-# ---- #140: overtone and subharmonic register data -------------------------
+# #140: overtone and subharmonic register data
 set(REGISTER_DIR "${CMAKE_CURRENT_BINARY_DIR}/register-smoke")
 file(MAKE_DIRECTORY "${REGISTER_DIR}")
 execute_process(
@@ -2416,7 +2416,7 @@ if(register_song_plain_hash STREQUAL register_song_hash)
     message(FATAL_ERROR "a register did not change the singing render")
 endif()
 
-# ---- #144: rhythm classes as versioned duration data ----------------------
+# #144: rhythm classes as versioned duration data
 set(RHYTHM_DIR "${CMAKE_CURRENT_BINARY_DIR}/rhythm-smoke")
 file(MAKE_DIRECTORY "${RHYTHM_DIR}")
 execute_process(
@@ -2622,7 +2622,7 @@ if(rhythm_song_result EQUAL 0 OR NOT rhythm_song_error MATCHES "song mode owns i
     message(FATAL_ERROR "song mode accepted a rhythm layer: ${rhythm_song_error}")
 endif()
 
-# ---- #135: foreign-accent profiles as versioned phoneme-stream data -------
+# #135: foreign-accent profiles as versioned phoneme-stream data
 set(ACCENT_DIR "${CMAKE_CURRENT_BINARY_DIR}/accent-smoke")
 file(MAKE_DIRECTORY "${ACCENT_DIR}")
 execute_process(
