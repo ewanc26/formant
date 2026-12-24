@@ -112,9 +112,7 @@ std::string hexOf(const std::vector<float> &samples) {
     return formant::sha256Hex(bytes);
 }
 
-// ---------------------------------------------------------------------------
 // Property 1: identical input and flags render identical bytes.
-// ---------------------------------------------------------------------------
 void checkDeterminism(uint32_t seed) {
     CaseScope scope(seed, "determinism");
     const auto script = generateScript(seed, 4, seed % kGrammars.size());
@@ -142,9 +140,7 @@ void checkDeterminism(uint32_t seed) {
     CHECK(hexOf(continued.samples) == hexOf(first));
 }
 
-// ---------------------------------------------------------------------------
 // Property 2: no NaN, infinity or out-of-range samples for bounded inputs.
-// ---------------------------------------------------------------------------
 void checkBounds(uint32_t seed) {
     CaseScope scope(seed, "bounds");
     const auto script = generateScript(seed, 5, (seed / 3) % kGrammars.size());
@@ -175,13 +171,11 @@ void checkBounds(uint32_t seed) {
     }
 }
 
-// ---------------------------------------------------------------------------
 // Property 3: malformed and adversarial data files are rejected early with
 // instructive errors, never crashing or throwing an unexpected exception.
 //
 // New file kinds (song, accent, dialogue) should be appended to this table as
 // their parsers land; the structure already covers every shipped parser.
-// ---------------------------------------------------------------------------
 struct ParserCase {
     const char *name;
     void (*parse)(std::string_view);
@@ -314,9 +308,7 @@ void checkStructuredMalformed() {
     }
 }
 
-// ---------------------------------------------------------------------------
 // Property 4: text normalization is idempotent under repeated application.
-// ---------------------------------------------------------------------------
 std::vector<std::string> phonemeNames(const std::vector<formant::Phoneme> &ph) {
     std::vector<std::string> result;
     for (const auto &p : ph) {
@@ -351,10 +343,8 @@ void checkIdempotence(uint32_t seed) {
     }
 }
 
-// ---------------------------------------------------------------------------
 // Property 5: rhythm adjustment is deterministic and bounded for every dial
 // combination. Only durations move; phoneme identity and other fields stay put.
-// ---------------------------------------------------------------------------
 void checkRhythm(uint32_t seed) {
     CaseScope scope(seed, "rhythm");
     formant::RhythmProfile profile;
@@ -399,11 +389,9 @@ void checkRhythm(uint32_t seed) {
     CHECK(std::isfinite(metrics.intervocalicRPvi));
 }
 
-// ---------------------------------------------------------------------------
 // Property 6: accent profiles are deterministic, keep exempt segments in
 // order, tag every segment they add and stay finite for both built-ins and a
 // seeded single-rule profile. A rule for one phoneme leaves the rest alone.
-// ---------------------------------------------------------------------------
 void checkAccent(uint32_t seed) {
     CaseScope scope(seed, "accent");
     static const std::array<const char *, 16> kNames = {
@@ -489,10 +477,8 @@ void checkAccent(uint32_t seed) {
     }
 }
 
-// ---------------------------------------------------------------------------
 // Property 7: arbitrary Unicode, invalid UTF-8 and embedded NULs are handled
 // safely; invalid encodings produce a clear error rather than a crash.
-// ---------------------------------------------------------------------------
 void checkUnicode(uint32_t seed) {
     const std::string bytes = bytesFromSeed(seed, 64);
     const std::array<std::string_view, 6> inputs = {
