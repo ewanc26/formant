@@ -19,6 +19,7 @@ A customisable C++20 voice synthesis engine that produces speech from sine waves
 - Update tests and documentation when behaviour changes.
 - Use feature branches and pull requests.
 - Verify with `cmake --build build -j` and `ctest --test-dir build --output-on-failure`.
+- Build incrementally: keep the build directory and its caches so only what changed is rebuilt. A failed step never restarts the whole build from scratch: fix that step and resume.
 - Treat generated audio, credentials and local configuration as untracked.
 
 ## Allowed agents
