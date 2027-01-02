@@ -5786,6 +5786,288 @@ note G4 0.35 ah transition=portamento glide=0.120s
               accentSynth.render(esEnglish, 22050));
     }
 
+    // #208: streaming RenderStream and per-villager voice profiles.
+    {
+        // Empty stream contract.
+        RenderStream emptyStream =
+            Synthesizer(voicePreset("neutral")).stream({}, 22050);
+        CHECK(emptyStream.totalSamples() == 0);
+        CHECK(emptyStream.sampleRate() == 22050);
+        CHECK(emptyStream.samplesRendered() == 0);
+        CHECK(emptyStream.done());
+        float dummy = 1.0f;
+        CHECK(emptyStream.read(&dummy, 1) == 0);
+        CHECK(emptyStream.nextChunk(64).empty());
+
+        // Validation errors.
+        const std::vector<Phoneme> samplePhones = phonemize("Hello, world.");
+        bool threw = false;
+        try {
+            (void)Synthesizer(voicePreset("neutral")).stream(samplePhones, 4000);
+        } catch (const std::invalid_argument &) {
+            threw = true;
+        }
+        CHECK(threw);
+
+        threw = false;
+        try {
+            StreamOptions bad;
+            bad.gain = 0.0;
+            (void)Synthesizer(voicePreset("neutral"))
+                .stream(samplePhones, 22050, bad);
+        } catch (const std::invalid_argument &) {
+            threw = true;
+        }
+        CHECK(threw);
+
+        threw = false;
+        try {
+            StreamOptions bad;
+            bad.gain = std::numeric_limits<double>::infinity();
+            (void)Synthesizer(voicePreset("neutral"))
+                .stream(samplePhones, 22050, bad);
+        } catch (const std::invalid_argument &) {
+            threw = true;
+        }
+        CHECK(threw);
+
+        threw = false;
+        try {
+            RenderStream s =
+                Synthesizer(voicePreset("neutral")).stream(samplePhones, 22050);
+            (void)s.read(nullptr, 16);
+        } catch (const std::invalid_argument &) {
+            threw = true;
+        }
+        CHECK(threw);
+
+        // Exact sample count and chunk-size independence (byte-identical float32).
+        const Voice neutral = voicePreset("neutral");
+        const std::vector<float> whole =
+            Synthesizer(neutral).render(samplePhones, 22050);
+        auto collectStream = [&](const Voice &v,
+                                 const std::vector<Phoneme> &phones, int rate,
+                                 std::size_t chunk, StreamOptions opts = {}) {
+            RenderStream s = Synthesizer(v).stream(phones, rate, opts);
+            std::vector<float> out;
+            out.reserve(static_cast<std::size_t>(s.totalSamples()));
+            while (!s.done()) {
+                const std::vector<float> part = s.nextChunk(chunk);
+                CHECK(!part.empty());
+                out.insert(out.end(), part.begin(), part.end());
+            }
+            CHECK(s.samplesRendered() == s.totalSamples());
+            return out;
+        };
+
+        const std::vector<float> s1 =
+            collectStream(neutral, samplePhones, 22050, 1);
+        const std::vector<float> s64 =
+            collectStream(neutral, samplePhones, 22050, 64);
+        const std::vector<float> s512 =
+            collectStream(neutral, samplePhones, 22050, 512);
+        const std::vector<float> sAll =
+            collectStream(neutral, samplePhones, 22050, whole.size() + 100);
+        CHECK(s512.size() == whole.size());
+        auto bytesEqual = [](const std::vector<float> &a,
+                             const std::vector<float> &b) {
+            return a.size() == b.size() &&
+                   (a.empty() || std::memcmp(a.data(), b.data(),
+                                             a.size() * sizeof(float)) == 0);
+        };
+        CHECK(bytesEqual(s1, s512));
+        CHECK(bytesEqual(s64, s512));
+        CHECK(bytesEqual(s512, sAll));
+
+        // Reset reproduces identical bytes.
+        RenderStream resettable =
+            Synthesizer(neutral).stream(samplePhones, 22050);
+        std::vector<float> firstPass(static_cast<std::size_t>(
+            resettable.totalSamples()));
+        CHECK(resettable.read(firstPass.data(), firstPass.size()) ==
+              firstPass.size());
+        CHECK(resettable.done());
+        resettable.reset();
+        CHECK(!resettable.done());
+        CHECK(resettable.samplesRendered() == 0);
+        std::vector<float> secondPass(firstPass.size());
+        CHECK(resettable.read(secondPass.data(), secondPass.size()) ==
+              secondPass.size());
+        CHECK(bytesEqual(firstPass, secondPass));
+        CHECK(bytesEqual(firstPass, s512));
+
+        // Lifetime independence: source voice and phonemes can be destroyed.
+        RenderStream detached = [&]() {
+            Voice tempVoice = voicePreset("alto");
+            std::vector<Phoneme> tempPhones = phonemize("Short bark.");
+            return Synthesizer(tempVoice).stream(tempPhones, 22050);
+        }();
+        std::vector<float> detachedOut;
+        while (!detached.done()) {
+            const auto part = detached.nextChunk(256);
+            detachedOut.insert(detachedOut.end(), part.begin(), part.end());
+        }
+        CHECK(bytesEqual(detachedOut,
+                         collectStream(voicePreset("alto"),
+                                       phonemize("Short bark."), 22050, 256)));
+
+        // Very small gain stays strictly unclipped and matches normalized
+        // render() to float precision.
+        StreamOptions tinyGain;
+        tinyGain.gain = 0.01;
+        const std::vector<float> unclipped =
+            collectStream(neutral, samplePhones, 22050, 512, tinyGain);
+        const double unclippedPeak = peak(unclipped);
+        CHECK(unclippedPeak > 0.0 && unclippedPeak < 0.9);
+        double maxErr = 0.0;
+        for (std::size_t i = 0; i < whole.size(); ++i) {
+            const double scaled =
+                (static_cast<double>(unclipped[i]) / unclippedPeak) * 0.9;
+            maxErr = std::max(maxErr, std::abs(scaled - whole[i]));
+        }
+        CHECK(maxErr < 1e-4);
+
+        // Unvoiced, diphthong and subharmonic registers stay finite in [-1, 1].
+        for (const std::string &preset : voicePresetNames()) {
+            Voice v = voicePreset(preset);
+            if (preset == "bass") {
+                v.subharmonicMix = 0.4;
+                v.subharmonicPartials = 12;
+                v.emphasisPartial = 4;
+                v.emphasisGain = 2.0;
+            }
+            const auto out =
+                collectStream(v, phonemize("Say hello, friend?"), 22050, 256);
+            for (float s : out) {
+                CHECK(std::isfinite(s));
+                CHECK(s >= -1.0f && s <= 1.0f);
+            }
+        }
+
+        // Fast rate zero-length spans remain valid.
+        Voice fast = voicePreset("neutral");
+        fast.rate = 5.0;
+        const auto fastWhole = Synthesizer(fast).render(samplePhones, 22050);
+        const auto fastStream = collectStream(fast, samplePhones, 22050, 128);
+        CHECK(fastStream.size() == fastWhole.size());
+
+        // Per-villager voice profiles + language file determinism.
+        const char *conlangSource = R"(
+name Velta
+tag x-velta
+strict
+tone none
+stress fixed
+rhythm syllable
+rate 0.95
+phoneme a formant-scale=1.04 duration-scale=1.15
+phoneme e
+phoneme i
+phoneme o
+phoneme u
+phoneme t
+phoneme l
+phoneme v
+phoneme s
+phoneme n
+phoneme r
+phoneme ʃ
+grapheme a a
+grapheme e e
+grapheme i i
+grapheme o o
+grapheme u u
+grapheme t t
+grapheme l l
+grapheme v v
+grapheme s s
+grapheme n n
+grapheme r r
+grapheme sh ʃ
+word velta ˈvelta
+word shael ˈʃael
+word toran ˈtoran
+)";
+        const LanguageDefinition velta = parseLanguageDefinition(conlangSource);
+        const VillagerVoiceProfile mira =
+            makeVillagerProfile("mira", 1042, "x-velta", "alto");
+        const VillagerVoiceProfile miraAgain =
+            makeVillagerProfile("mira", 1042, "x-velta", "alto");
+        const VillagerVoiceProfile torin =
+            makeVillagerProfile("torin", 2089, "x-velta", "bass");
+        const VillagerVoiceProfile whisperer =
+            makeVillagerProfile("hush", 77, "x-velta", "whisper");
+        CHECK(whisperer.voice.pitch == 0.0);
+
+        const std::string miraBlob = serializeVillagerProfile(mira);
+        CHECK(miraBlob == serializeVillagerProfile(miraAgain));
+        const VillagerVoiceProfile miraRestored =
+            parseVillagerProfile(miraBlob);
+        CHECK(miraRestored.id == mira.id);
+        CHECK(miraRestored.languageTag == mira.languageTag);
+        CHECK(miraRestored.base == mira.base);
+        CHECK(miraRestored.seed == mira.seed);
+        CHECK(miraRestored.voice.taperCeiling == mira.voice.taperCeiling);
+        for (const VoiceParameter &p : voiceParameters()) {
+            CHECK(voiceParameter(miraRestored.voice, p.name) ==
+                  voiceParameter(mira.voice, p.name));
+        }
+
+        const std::vector<Phoneme> miraPhones =
+            phonemizeForVillager("Velta shael, toran.", mira, velta);
+        const std::vector<Phoneme> miraRestoredPhones =
+            phonemizeForVillager("Velta shael, toran.", miraRestored, velta);
+        const std::vector<Phoneme> torinPhones =
+            phonemizeForVillager("Velta shael, toran.", torin, velta);
+
+        const auto miraWholeA =
+            Synthesizer(mira.voice).render(miraPhones, 22050);
+        const auto miraWholeB =
+            Synthesizer(miraRestored.voice).render(miraRestoredPhones, 22050);
+        const auto torinWhole =
+            Synthesizer(torin.voice).render(torinPhones, 22050);
+        CHECK(bytesEqual(miraWholeA, miraWholeB));
+        CHECK(!bytesEqual(miraWholeA, torinWhole));
+
+        const auto miraStreamA =
+            collectStream(mira.voice, miraPhones, 22050, 512);
+        const auto miraStreamB =
+            collectStream(miraRestored.voice, miraRestoredPhones, 22050, 256);
+        const auto torinStream =
+            collectStream(torin.voice, torinPhones, 22050, 512);
+        CHECK(bytesEqual(miraStreamA, miraStreamB));
+        CHECK(!bytesEqual(miraStreamA, torinStream));
+
+        // Language tag mismatch is rejected.
+        VillagerVoiceProfile wrongLang = mira;
+        wrongLang.languageTag = "x-other";
+        threw = false;
+        try {
+            (void)phonemizeForVillager("Velta", wrongLang, velta);
+        } catch (const std::invalid_argument &) {
+            threw = true;
+        }
+        CHECK(threw);
+
+        // Malformed villager profiles are rejected with clear errors.
+        for (const char *bad : {
+                 "id mira\n",
+                 "schema 9\nid mira\n",
+                 "schema 1\n",
+                 "schema 1\nid mira\nseed -1\n",
+                 "schema 1\nid mira\nwobble 1.0\n",
+                 "schema 1\nid mira\npitch 99999\n",
+             }) {
+            threw = false;
+            try {
+                (void)parseVillagerProfile(bad);
+            } catch (const std::invalid_argument &) {
+                threw = true;
+            }
+            CHECK(threw);
+        }
+    }
+
     if (failures == 0) {
         std::cout << "All formant tests passed\n";
     }

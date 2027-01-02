@@ -25,6 +25,7 @@
 #include "formant/mrt.h"
 #include "formant/timing.h"
 #include "formant/transpose.h"
+#include "formant/villager.h"
 #include "formant/voice.h"
 #include "formant/voice_file.h"
 #include "formant/register.h"
