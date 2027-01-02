@@ -1,11 +1,62 @@
 #pragma once
 
+#include <cstddef>
+#include <memory>
 #include <vector>
 
 #include "formant/voice.h"
 #include "formant/phoneme.h"
 
 namespace formant {
+
+// Configuration for pull-based chunked streaming synthesis.
+//
+// Whole-buffer render() normalises by the utterance peak after rendering the
+// final sample. Streaming emits audio before the final sample exists, so it
+// applies a deterministic fixed gain and clamps to [-1.0f, 1.0f] instead.
+// Equal voice, phonemes, sampleRate and options always produce byte-identical
+// float32 PCM regardless of chunk size.
+struct StreamOptions {
+    double gain = 1.0; // fixed pre-clamp multiplier; must be finite and > 0
+};
+
+// Pull-based streaming renderer that yields mono 32-bit IEEE float PCM in
+// caller-chosen chunks without waiting for the entire utterance to finish.
+// Owns copies of the voice and prepared phonemes, so callers may destroy the
+// input vectors immediately after constructing the stream.
+class RenderStream {
+  public:
+    RenderStream(const Voice &voice, const std::vector<Phoneme> &phonemes,
+                 int sampleRate = 44100, StreamOptions options = {});
+    ~RenderStream();
+
+    RenderStream(RenderStream &&) noexcept;
+    RenderStream &operator=(RenderStream &&) noexcept;
+    RenderStream(const RenderStream &) = delete;
+    RenderStream &operator=(const RenderStream &) = delete;
+
+    // Total number of mono frames the stream will produce.
+    int totalSamples() const;
+    int sampleRate() const;
+    int samplesRendered() const;
+    bool done() const;
+
+    // Writes up to `maxFrames` mono float32 samples into `output`, advancing
+    // phase and segment state. Returns the number of frames written (0 when
+    // done()). Performs no heap allocation.
+    std::size_t read(float *output, std::size_t maxFrames);
+
+    // Convenience wrapper that allocates and returns the next chunk (empty when
+    // done()).
+    std::vector<float> nextChunk(std::size_t maxFrames);
+
+    // Rewinds to sample 0 with the same inputs and state.
+    void reset();
+
+  private:
+    struct State;
+    std::unique_ptr<State> state_;
+};
 
 // A pure value describing a render in progress. Default construction starts a
 // fresh utterance. Pass the state returned by renderContinued() to the next
@@ -57,6 +108,12 @@ class Synthesizer {
     // function of frequency and rate), so it needs no carried field.
     RenderResult renderContinued(const std::vector<Phoneme> &phonemes,
                                  int sampleRate, RenderState state) const;
+
+    // Returns a pull-based streaming renderer that yields mono float32 PCM in
+    // caller-chosen chunks before the full utterance finishes rendering.
+    RenderStream stream(const std::vector<Phoneme> &phonemes,
+                        int sampleRate = 44100,
+                        StreamOptions options = {}) const;
 
     const Voice &voice() const { return voice_; }
 

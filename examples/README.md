@@ -2,6 +2,11 @@
 
 Two kinds of example: audio that the engine renders, and a picture of the mouth for every sound.
 
+For runtime game embedding (chunked streaming PCM, serialisable per-villager
+profiles over a `.lang` file, and the Godot 4 `AudioStream` handoff), see
+[`game_embedding/`](game_embedding/) and
+[docs/game-embedding.md](../docs/game-embedding.md).
+
 ## Audio
 
 ```sh

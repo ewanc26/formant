@@ -23,6 +23,7 @@ option(FORMANT_INSTALL "Install the library and CLI" ON)
 add_library(formant_core STATIC
     src/voice.cpp
     src/voice_file.cpp
+    src/villager.cpp
     src/accent.cpp
     src/hash.cpp
     src/transpose.cpp
@@ -206,6 +207,10 @@ target_include_directories(formant PRIVATE
     ${CMAKE_CURRENT_BINARY_DIR}/generated
 )
 
+add_executable(formant_game_embedding_example
+    examples/game_embedding/main.cpp)
+target_link_libraries(formant_game_embedding_example PRIVATE formant_core)
+
 if(FORMANT_BUILD_TESTS)
     include(CTest)
     if(BUILD_TESTING)
@@ -246,6 +251,10 @@ if(FORMANT_BUILD_TESTS)
                 COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/tests/update_test.sh)
         endif()
         add_test(NAME formant_cli_voices COMMAND formant --list-voices)
+        add_test(NAME formant_game_embedding_example COMMAND
+            formant_game_embedding_example
+                ${CMAKE_CURRENT_SOURCE_DIR}/examples/velta.lang
+                "Velta shael, toran.")
         add_test(NAME formant_cli_render COMMAND
             ${CMAKE_COMMAND}
             -DFORMANT_CLI=$<TARGET_FILE:formant>

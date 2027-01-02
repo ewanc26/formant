@@ -500,6 +500,13 @@ for (const auto &sentence : sentences) {
 formant::writeWav("speech.wav", result.samples, 44100);
 ```
 
+For games and low-latency playback, `Synthesizer::stream()` yields mono float32
+PCM in caller-chosen chunks without waiting for the whole utterance, and
+`VillagerVoiceProfile` serialises distinct speaker traits alongside a shared
+`.lang` file. See [docs/game-embedding.md](docs/game-embedding.md) and
+[`examples/game_embedding/`](examples/game_embedding/) for the Godot 4
+`AudioStream` handoff, latency budget and runnable example.
+
 You can bypass the text layer entirely: call `parseIpa()`, `parseXsampa()` or `parsePhonemes()` and pass the result to `render()`. IPA is mapped from articulatory features (height, backness, rounding, place and manner) to four formant bands, so no language-specific dictionary is needed. The tables in `src/phoneme.cpp` and `src/ipa.cpp` are plain data, not hardcoded synthesis logic. To choose another text front end, call `phonemize(text, Language::Spanish)`; every front end returns the same `formant::Phoneme` sequence.
 
 ---
@@ -543,7 +550,7 @@ The suite covers voice presets, English and Spanish text-to-phoneme conversion, 
 - IPA covers the official chart plus common extensions: all vowels, pulmonic and non-pulmonic consonants, diacritics, tones and suprasegmentals. Clicks, trills, ejectives and rare extensions are approximated by sine partials rather than modelled as true airstream mechanisms.
 - Sine-only synthesis cannot produce true fricative noise; loud `s` and `f` sounds remain approximate, but opt-in `--frication` data can scale the partial count and give each place a distinct evolving spectral envelope (see [docs/frication.md](docs/frication.md)).
 - Nasality is an acoustic approximation: nasal stops and nasalized vowels get two place-dependent spectral zeros rather than a solved vocal-tract area function, and `voice.nasality` is a single fixed notch.
-- Output is mono PCM. Stereo, streaming and real-time playback are up to the embedder.
+- Output is mono PCM. Stereo output and audio-device playback are up to the embedder; chunked streaming PCM is available via `Synthesizer::stream()` (see [docs/game-embedding.md](docs/game-embedding.md)).
 
 See [docs/phoible.md](docs/phoible.md) for the PHOIBLE 2.0 segment conformance table, per-category coverage and the documented approximation policy, and [data/phoible/PROVENANCE.md](data/phoible/PROVENANCE.md) for provenance and licence.
 
